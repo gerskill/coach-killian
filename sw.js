@@ -1,10 +1,12 @@
 /* Coach Killian – service worker : app shell en cache, Open Food Facts en réseau */
-const CACHE = 'coach-killian-v14';
+const CACHE = 'coach-killian-v15';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './design.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   // lecteur de codes-barres pour iPhone (polyfill + wasm locaux, utilisables hors ligne)
   './vendor/barcode-detector/barcode-detector.ponyfill.js', './vendor/barcode-detector/zxing_reader.wasm',
+  // synchro entre appareils (supabase-js UMD, local : pas de CDN)
+  './vendor/supabase/supabase.js',
   // photos des exercices des séances A et B (les autres se mettent en cache à la 1re ouverture)
   ...['Dumbbell_Bench_Press', 'Bent_Over_Barbell_Row', 'Split_Squat_with_Dumbbells', 'Standing_Military_Press', 'Dumbbell_Bicep_Curl',
     'Barbell_Deadlift', 'Dips_-_Chest_Version', 'Pullups', 'Barbell_Hip_Thrust', 'Lying_Triceps_Press']

@@ -525,3 +525,35 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
 .preset .rlink svg.i{width:15px;height:15px;color:var(--muted)}
 .sess-dur{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;padding:10px 12px;margin:0 0 12px;border-radius:var(--r-sm);background:var(--card2)}
 .sess-dur b{color:var(--accent)}
+/* v11 : compte & synchro */
+.sync-dot{border:0;background:transparent;font-size:.95rem;padding:0 4px;cursor:pointer;vertical-align:middle;filter:grayscale(0)}
+.sync-dot[hidden]{display:none}
+.sync-dot[data-state=offline],.sync-dot[data-state=busy]{opacity:.5}
+.sync-dot[data-state=error]::after,.sync-dot[data-state=warn]::after{content:'!';color:var(--accent2);font-weight:900;margin-left:1px}
+.sync-user{margin:0 0 8px;font-size:.92rem}
+.sync-status{font-size:.88rem;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+.sync-status:empty{display:none}
+.sync-status[data-state=ok]{color:var(--accent)}
+.sync-status[data-state=offline]{color:var(--yellow)}
+.sync-status[data-state=error],.sync-status[data-state=warn]{color:var(--text);border-color:color-mix(in srgb,var(--accent2) 50%,transparent);background:color-mix(in srgb,var(--accent2) 10%,transparent)}
+.auth-msg{font-size:.88rem;margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.auth-msg[hidden]{display:none}
+.auth-msg[data-state=ok]{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.auth-msg[data-state=warn]{border-color:color-mix(in srgb,var(--accent2) 45%,transparent);background:color-mix(in srgb,var(--accent2) 10%,transparent)}
+#syncOut[hidden],#syncIn[hidden]{display:none}
+
+/* v12 : l’attribut hidden doit toujours gagner sur les display du design 2026 (bandeau sauvegarde, boutons .btn) */
+[hidden]{display:none!important}
+
+/* v12 : compte & synchro, accordé au design 2026 */
+.sync-dot{display:inline-grid;place-items:center;width:28px;height:28px;margin-left:6px;border-radius:999px;background:var(--card2);color:var(--accent);vertical-align:3px;padding:0;font-size:0;position:relative}
+.sync-dot svg.i{width:16px;height:16px}
+.sync-dot[data-state=offline]{color:var(--yellow);opacity:1}
+.sync-dot[data-state=busy]{color:var(--muted);opacity:1}
+.sync-dot[data-state=error],.sync-dot[data-state=warn]{color:var(--accent2)}
+.sync-dot[data-state=error]::after,.sync-dot[data-state=warn]::after{content:'';position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--red);margin:0}
+#syncCard input[type=password],#syncCard input[type=email],#syncCard input[type=text]{font-family:var(--font)}
+#authPassToggle{width:44px;min-height:44px;border-radius:var(--r-sm);display:grid;place-items:center;background:var(--card2);border:0;color:var(--muted)}
+.sync-actions{display:flex;flex-direction:column;gap:var(--s2)}
+.sync-status{background:var(--card2);border:0;border-radius:var(--r-sm);padding:10px 12px}
+.auth-msg{border-radius:var(--r-sm)}

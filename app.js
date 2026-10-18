@@ -248,7 +248,7 @@ function migrate(d) {
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
   catch (e) { toast('Stockage plein : exporte puis supprime d\u2019anciennes photos'); }
-  scheduleSnapshot();
+  scheduleSnapshot(); scheduleSync();
 }
 
 /* ---------- Utilitaires ---------- */
@@ -542,6 +542,7 @@ function shopSave() {
   // une catégorie perso vide disparaît d'elle-même
   C.cats = C.cats.filter(c => !c.id.startsWith('c-') || C.items.some(i => i.cat === c.id));
   try { localStorage.setItem(SHOP_KEY, JSON.stringify(C)); } catch { toast('Stockage plein'); }
+  scheduleSync();
 }
 const shopLeft = () => C.items.filter(i => !i.done).length;
 
@@ -1501,7 +1502,7 @@ function frigoLoad() {
   try { const d = JSON.parse(localStorage.getItem(FRIGO_KEY) || 'null'); if (d && typeof d === 'object') return { type: MEAL_TYPES[d.type] ? d.type : 'repas', extra: String(d.extra || ''), ings: Array.isArray(d.ings) ? d.ings : null, remark: String(d.remark || ''), res: d.res || null, saved: d.saved || {} }; } catch { }
   return { type: 'repas', extra: '', ings: null, remark: '', res: null, saved: {} };
 }
-function frigoSave() { try { localStorage.setItem(FRIGO_KEY, JSON.stringify(FR)); } catch { } }
+function frigoSave() { try { localStorage.setItem(FRIGO_KEY, JSON.stringify(FR)); } catch { } scheduleSync(); }
 function remainingToday() {
   const t = totals(curDate), G = S.goals;
   return { kcal: Math.max(0, G.kcal - t.kcal), p: Math.max(0, G.p - t.p), g: Math.max(0, G.g - t.g), l: Math.max(0, G.l - t.l), eaten: t };
@@ -2510,6 +2511,439 @@ async function importPhysique(list) {
   return n;
 }
 
+/* ---------- ☁️ Compte & synchro (Supabase) ----------
+ * Une ligne par clé dans public.user_data (voir supabase/schema.sql) :
+ *   profile, presets, prefs, draft, courses, frigo        → dernière écriture gagnante (updated_at)
+ *   workouts, weights, favs, myRecipes, log:AAAA-MM-JJ    → fusion par élément (id) + suppressions (del)
+ * Jamais synchronisés : la clé Claude, les photos physique, les instantanés, le minuteur.
+ * La clé « publishable » ci-dessous est publique par nature : la sécurité vient des règles RLS. */
+const SB_URL = 'https://szqdjvlfpuwbcvebfgnw.supabase.co';
+const SB_KEY = 'sb_publishable_Ws_OkOmeTw10syZkW0chtA_Yj_EL-nx';
+const SB_JS = 'vendor/supabase/supabase.js';
+const SB_TABLE = 'user_data';
+const SITE_URL = 'https://gerskill.github.io/coach-killian/';
+const SYNC_KEY = 'coachKillian.sync', AUTH_KEY = 'coachKillian.auth';
+const SYNC_COLL = { workouts: 'id', weights: 'date', favs: 'id', myRecipes: 'id' };
+const SYNC_EVERY = 3 * 60000;
+const isCollKey = k => k.startsWith('log:') || k in SYNC_COLL;
+const collId = k => (k.startsWith('log:') ? 'id' : SYNC_COLL[k]);
+// liens reçus par e-mail (confirmation, nouveau mot de passe) : lus avant que la navigation ne réécrive l'URL
+const AUTH_HASH = /access_token=|error_description=|error_code=/.test(location.hash) ? location.hash.slice(1) : '';
+let sbClient = null, sbLoading = null, sbSession = null, syncBusy = null, syncAgain = false, syncTimer = null, syncDebounce = null, syncPendingRender = false;
+let syncUI = { state: 'idle', msg: '' };
+function syncFresh() { return { uid: null, email: '', cursor: null, rows: {}, dirty: {}, lastOk: 0, err: null }; }
+function syncLoad() { try { const d = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); if (d && typeof d === 'object') return { ...syncFresh(), ...d }; } catch { } return syncFresh(); }
+function syncSave() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); } catch { } }
+let SY = syncLoad();
+function hstr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + s.length; }
+// JSON canonique (clés triées) : Postgres (jsonb) réordonne les clés, le hash ne doit pas en dépendre
+const canon = v => (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v ?? null));
+const hv = v => hstr(canon(v));
+
+function localDocs() {
+  const d = {
+    profile: { goals: S.goals, profile: S.profile },
+    presets: S.presets,
+    prefs: { model: S.ai?.model || '', shakerId: S.shakerId || 'shaker', kcalBump: S.kcalBump || '', lastBackup: S.lastBackup || 0 },
+    draft: S.draft || null,
+    courses: C,
+    frigo: { type: FR.type, extra: FR.extra, ings: FR.ings, remark: FR.remark, res: FR.res, saved: FR.saved },
+    workouts: S.workouts || [], weights: S.weights || [], favs: S.favs || [], myRecipes: S.myRecipes || []
+  };
+  for (const [k, l] of Object.entries(S.log)) if (Array.isArray(l) && l.length) d['log:' + k] = l;
+  return d;
+}
+const docOf = (d, k) => d[k] ?? (isCollKey(k) ? [] : null);
+function sortColl(k, items) {
+  const a = items.slice();
+  if (k.startsWith('log:')) a.sort((x, y) => (x.t || 0) - (y.t || 0));
+  else if (k === 'workouts') a.sort((x, y) => (x.date + (x.t || '')).localeCompare(y.date + (y.t || '')));
+  else if (k === 'weights') a.sort((x, y) => x.date.localeCompare(y.date));
+  return a;
+}
+function applyDoc(k, v) {
+  if (k.startsWith('log:')) { const day = k.slice(4); if (Array.isArray(v) && v.length) S.log[day] = sortColl(k, v); else delete S.log[day]; return; }
+  switch (k) {
+    case 'profile': if (v?.goals) S.goals = { ...DEFAULT_GOALS, ...v.goals }; if (v?.profile) S.profile = { ...S.profile, ...v.profile }; break;
+    case 'presets': if (Array.isArray(v) && v.length) S.presets = v; break;
+    case 'prefs': S.ai ||= {}; if (v?.model) S.ai.model = v.model; S.shakerId = v?.shakerId || 'shaker'; S.kcalBump = v?.kcalBump || ''; S.lastBackup = +v?.lastBackup || 0; break;
+    case 'draft': S.draft = v || null; break;
+    case 'courses': { const c = shopSanitize(v); if (c) C = c; break; }
+    case 'frigo': if (v && typeof v === 'object') FR = { ...FR, ...v, saved: v.saved || {} }; break;
+    default: if (k in SYNC_COLL && Array.isArray(v)) S[k] = sortColl(k, v);
+  }
+}
+function persistLocal() { // écrit sans redéclencher la synchro
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(SHOP_KEY, JSON.stringify(C)); localStorage.setItem(FRIGO_KEY, JSON.stringify(FR)); } catch (e) { console.warn(e); }
+}
+/* Repère ce qui a changé localement depuis la dernière synchro (= file d'attente hors ligne, gardée dans localStorage) */
+function syncMarkDirty() {
+  if (!SY.uid) return 0;
+  const d = localDocs(), now = Date.now();
+  const keys = new Set([...Object.keys(d), ...Object.keys(SY.rows), ...Object.keys(SY.dirty)]);
+  for (const k of keys) {
+    const h = hv(docOf(d, k));
+    if (h === SY.rows[k]?.h) delete SY.dirty[k];
+    else if (SY.dirty[k]?.h !== h) SY.dirty[k] = { t: now, h };
+  }
+  syncSave();
+  return Object.keys(SY.dirty).length;
+}
+/* Fusionne une ligne du cloud dans les données locales. first = 1re synchro en mode « fusionner ». Renvoie true si le local a changé. */
+function mergeRemote(r, first) {
+  const k = r.key; if (!k || k === 'anthropicKey') return false;
+  const d = localDocs(), local = docOf(d, k), before = hv(local), meta = SY.rows[k] || {};
+  const rt = Date.parse(r.updated_at) || 0, dirty = SY.dirty[k];
+  if (isCollKey(k)) {
+    const idf = collId(k), rv = r.value || {}, ritems = Array.isArray(rv.items) ? rv.items : [], rdel = rv.del && typeof rv.del === 'object' ? rv.del : {};
+    const known = new Set(meta.ids || []), lmap = new Map(local.map(x => [String(x[idf]), x])), del = { ...(meta.del || {}), ...rdel };
+    const out = new Map();
+    for (const x of ritems) { const id = String(x[idf]); if (!rdel[id]) out.set(id, x); }
+    for (const [id, x] of lmap) {
+      if (rdel[id] && (known.has(id) || !(dirty || first))) continue; // supprimé sur un autre appareil
+      if (rdel[id]) delete del[id];                                    // ré-ajouté ici après une suppression
+      // absent du cloud sans suppression = l'autre appareil a écrit sans le connaître (écritures croisées) : on le garde et on le renvoie
+      if (!out.has(id) || dirty) out.set(id, x);
+    }
+    // supprimé ici depuis la dernière synchro (pas encore envoyé) : on garde la suppression
+    if (!first) for (const id of known) if (!lmap.has(id) && out.has(id)) { out.delete(id); del[id] = del[id] || Date.now(); }
+    const merged = sortColl(k, [...out.values()]);
+    const needPush = hv(sortColl(k, ritems.filter(x => !rdel[String(x[idf])]))) !== hv(merged) || Object.keys(del).length !== Object.keys(rdel).length;
+    applyDoc(k, merged);
+    SY.rows[k] = { h: needPush ? 'remote:' + hv(ritems) : hv(docOf(localDocs(), k)), ids: merged.map(x => String(x[idf])), del, at: r.updated_at };
+    if (!needPush) delete SY.dirty[k];
+  } else {
+    if (!first && dirty && dirty.t > rt) { SY.rows[k] = { h: 'remote:' + hv(r.value), at: r.updated_at }; return false; } // modif locale plus récente : elle gagne
+    applyDoc(k, r.value);
+    SY.rows[k] = { h: hv(docOf(localDocs(), k)), at: r.updated_at };
+    delete SY.dirty[k];
+  }
+  return hv(docOf(localDocs(), k)) !== before;
+}
+function pushValue(k, d) {
+  const v = docOf(d, k);
+  if (!isCollKey(k)) return v;
+  const idf = collId(k), meta = SY.rows[k] || {}, cur = new Set(v.map(x => String(x[idf]))), del = { ...(meta.del || {}) };
+  for (const id of meta.ids || []) if (!cur.has(id) && !del[id]) del[id] = Date.now();
+  for (const id of cur) delete del[id];
+  // on garde les suppressions 90 jours (assez pour qu'un appareil resté hors ligne les reçoive)
+  const old = Date.now() - 90 * 864e5; for (const id of Object.keys(del)) if (del[id] < old) delete del[id];
+  return { items: v, del };
+}
+async function pullRows(since, keys) {
+  const sb = await getSB(), out = [];
+  for (let from = 0; ; from += 500) {
+    let q = sb.from(SB_TABLE).select('key,value,updated_at,synced_at');
+    if (since) q = q.gt('synced_at', since);
+    if (keys) q = q.in('key', keys);
+    const { data, error } = await q.order('synced_at', { ascending: true }).range(from, from + 499);
+    if (error) throw error;
+    out.push(...(data || [])); if (!data || data.length < 500) break;
+  }
+  for (const r of out) if (!SY.cursor || r.synced_at > SY.cursor) SY.cursor = r.synced_at;
+  return out;
+}
+async function pushDirty() {
+  const keys = Object.keys(SY.dirty); if (!keys.length) return false;
+  const sb = await getSB(), d = localDocs(), now = Date.now();
+  let changed = false;
+  for (let i = 0; i < keys.length; i += 100) {
+    const chunk = keys.slice(i, i + 100);
+    const vals = Object.fromEntries(chunk.map(k => [k, pushValue(k, d)]));
+    const rows = chunk.map(k => ({ user_id: SY.uid, key: k, value: vals[k], updated_at: new Date(isCollKey(k) ? Math.max(now, SY.dirty[k].t) : SY.dirty[k].t).toISOString() }));
+    const { data, error } = await sb.from(SB_TABLE).upsert(rows, { onConflict: 'user_id,key' }).select('key,updated_at');
+    if (error) throw error;
+    const written = new Set((data || []).map(x => x.key));
+    for (const k of chunk) {
+      if (!written.has(k)) continue;
+      const h = hv(docOf(d, k));
+      SY.rows[k] = isCollKey(k) ? { h, ids: vals[k].items.map(x => String(x[collId(k)])), del: vals[k].del } : { h };
+      if (SY.dirty[k]?.h === h) delete SY.dirty[k];
+    }
+    // refusé par le serveur (une version plus récente existe déjà) → on la récupère et on fusionne
+    const stale = chunk.filter(k => !written.has(k));
+    if (stale.length) for (const r of await pullRows(null, stale)) changed = mergeRemote(r) || changed;
+  }
+  return changed;
+}
+function syncErrInfo(e) {
+  const code = String(e?.code || ''), msg = String(e?.message || e || '');
+  if (code === 'PGRST205' || code === '42P01' || /schema cache|relation .* does not exist/i.test(msg))
+    return { kind: 'table', msg: 'La table « user_data » n\u2019existe pas encore dans Supabase. Ouvre le projet → SQL Editor, colle le contenu de supabase/schema.sql et clique sur Run, puis « Synchroniser maintenant ».' };
+  if (code === '42501' || /row-level security|permission denied/i.test(msg))
+    return { kind: 'rls', msg: 'Accès refusé par la sécurité Supabase (RLS). Exécute à nouveau supabase/schema.sql dans le SQL Editor (il recrée les règles), puis réessaie.' };
+  if (/^PGRST30/.test(code) || /jwt|refresh token/i.test(msg)) return { kind: 'auth', msg: 'Session expirée : déconnecte-toi puis reconnecte-toi.' };
+  if (navigator.onLine === false || /failed to fetch|networkerror|load failed|network|fetcherror|timeout|aborted/i.test(msg))
+    return { kind: 'offline', msg: 'Hors ligne : tes modifications sont gardées sur l\u2019appareil et partiront au retour du réseau.' };
+  return { kind: 'other', msg: 'Erreur de synchro : ' + msg.slice(0, 160) };
+}
+const nPending = () => Object.keys(SY.dirty).length;
+function rel(t) {
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 45) return 'à l\u2019instant'; if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
+  if (s < 86400) return `il y a ${Math.round(s / 3600)} h`; return `il y a ${Math.round(s / 86400)} j`;
+}
+function renderSyncStatus() {
+  const el = $('#syncStatus'); if (!el) return;
+  if (!sbSession && !SY.err && syncUI.state !== 'busy') { el.textContent = ''; const t = $('#syncDot'); if (t) t.hidden = true; return; }
+  const n = nPending(), wait = n ? ` · ${n} modification${n > 1 ? 's' : ''} en attente` : '';
+  let st = 'ok', txt;
+  if (syncUI.state === 'busy') { st = 'busy'; txt = '🔄 Synchronisation…'; }
+  else if (syncUI.state === 'choose') { st = 'warn'; txt = '☁️ Choisis « Fusionner » ou « Remplacer » pour la première synchro.'; }
+  else if (SY.err?.kind === 'offline' || navigator.onLine === false) { st = 'offline'; txt = `📴 Hors ligne${wait || ' · rien en attente'}`; }
+  else if (SY.err) { st = 'error'; txt = '⚠️ ' + SY.err.msg; }
+  else if (SY.lastOk) txt = `☁️ Synchronisé ${rel(SY.lastOk)}${wait}`;
+  else txt = '☁️ Pas encore synchronisé';
+  el.dataset.state = st; el.textContent = txt;
+  const top = $('#syncDot'); if (top) { top.hidden = !sbSession; top.dataset.state = st; top.title = txt; }
+}
+async function syncNow() {
+  if (!sbSession) return false;
+  if (SY.uid !== sbSession.user.id) return firstSync(sbSession);
+  if (syncBusy) { syncAgain = true; return syncBusy; }
+  let changed = false;
+  syncBusy = (async () => {
+    syncUI.state = 'busy'; renderSyncStatus();
+    try {
+      syncMarkDirty();
+      if (navigator.onLine === false) throw new Error('offline');
+      const since = SY.cursor ? new Date(Date.parse(SY.cursor) - 120000).toISOString() : null;
+      for (const r of await pullRows(since)) changed = mergeRemote(r) || changed;
+      if (changed) persistLocal();
+      syncMarkDirty();
+      if (await pushDirty()) { changed = true; persistLocal(); syncMarkDirty(); if (nPending()) await pushDirty(); }
+      SY.lastOk = Date.now(); SY.err = null;
+    } catch (e) { SY.err = syncErrInfo(e); if (SY.err.kind !== 'offline') console.warn('synchro', e); }
+    syncUI.state = 'idle'; syncSave(); renderSyncStatus();
+    if (changed) syncRender();
+  })();
+  try { await syncBusy; } finally { syncBusy = null; }
+  if (syncAgain) { syncAgain = false; await syncNow(); }
+  return changed;
+}
+function syncRender() {
+  const a = document.activeElement;
+  if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('.view.active, .sheet')) { syncPendingRender = true; return; } // pas pendant une saisie
+  syncPendingRender = false;
+  const v = ($('.view.active')?.id || 'view-today').slice(5);
+  renderAll(); show(v); toast('☁️ Données mises à jour depuis un autre appareil');
+}
+function scheduleSync() {
+  if (!SY.uid) return;
+  clearTimeout(syncDebounce);
+  syncDebounce = setTimeout(() => { syncMarkDirty(); renderSyncStatus(); if (sbSession) syncNow(); }, 1500);
+}
+function startSyncTimers() {
+  clearInterval(syncTimer);
+  syncTimer = setInterval(() => { if (!document.hidden) syncNow(); else renderSyncStatus(); }, SYNC_EVERY);
+}
+/* Première synchro sur cet appareil (ou avec un autre compte) */
+async function firstSync(session) {
+  if (syncBusy) return syncBusy;
+  let res;
+  syncBusy = (async () => {
+    syncUI.state = 'busy'; renderSyncStatus();
+    try {
+      if (navigator.onLine === false) throw new Error('offline');
+      SY.cursor = null;
+      const rows = await pullRows(null);
+      let mode = !rows.length ? 'push' : !hasData(S) ? 'replace' : null;
+      if (!mode) { syncUI.state = 'choose'; renderSyncStatus(); mode = await askMergeMode(rows); }
+      if (!mode) { syncUI.state = 'choose'; renderSyncStatus(); res = false; return; }
+      if (mode === 'replace' && hasData(S)) await dailySnapshot(); // copie de secours locale avant de remplacer
+      SY = { ...syncFresh(), uid: session.user.id, email: session.user.email || '' };
+      for (const r of rows) if (!SY.cursor || r.synced_at > SY.cursor) SY.cursor = r.synced_at;
+      if (mode === 'replace') {
+        const keep = { ai: S.ai, lastBackup: S.lastBackup, backupSnooze: S.backupSnooze };
+        S = { ...freshState(), ...keep }; C = shopFresh();
+        for (const r of rows) mergeRemote(r, true);
+      } else for (const r of rows) mergeRemote(r, true);
+      persistLocal(); syncMarkDirty();
+      await pushDirty(); persistLocal(); syncMarkDirty();
+      SY.lastOk = Date.now(); SY.err = null; res = mode;
+      toast(mode === 'push' ? '☁️ Données envoyées dans le cloud' : mode === 'replace' ? '☁️ Données du cloud chargées' : '☁️ Données fusionnées');
+    } catch (e) { SY.err = syncErrInfo(e); res = false; if (SY.err.kind !== 'offline') console.warn('synchro', e); }
+    syncUI.state = 'idle'; syncSave(); renderSyncStatus();
+    if (res) { const v = ($('.view.active')?.id || 'view-today').slice(5); renderAll(); show(v); }
+  })();
+  try { await syncBusy; } finally { syncBusy = null; }
+  return res;
+}
+function askMergeMode(rows) {
+  const days = rows.filter(r => r.key.startsWith('log:')).length, wk = rows.find(r => r.key === 'workouts')?.value?.items?.length || 0;
+  const lDays = Object.keys(S.log).length;
+  return new Promise(res => {
+    let choice = null;
+    openSheet(`<h3><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg> Première synchro</h3>
+      <p class="hint">Ton compte contient déjà des données (${days} jour${days > 1 ? 's' : ''} de repas, ${wk} séance${wk > 1 ? 's' : ''}) et cet appareil aussi (${lDays} jour${lDays > 1 ? 's' : ''}, ${S.workouts.length} séance${S.workouts.length > 1 ? 's' : ''}).</p>
+      <button class="btn block" id="smMerge"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg> Fusionner (recommandé)</button>
+      <p class="hint">On garde tout : les repas, séances, pesées et favoris des deux côtés. Pour les objectifs et réglages, ceux du cloud.</p>
+      <button class="btn ghost block" id="smReplace"><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg> Remplacer par les données du cloud</button>
+      <p class="hint">Les données de cet appareil sont remplacées. Une copie de secours est gardée dans Réglages → Instantanés.</p>`, () => res(choice));
+    $('#smMerge').onclick = () => { choice = 'merge'; closeSheet(); };
+    $('#smReplace').onclick = () => { if (!confirm('Remplacer les données de cet appareil par celles du cloud ?')) return; choice = 'replace'; closeSheet(); };
+    $('#smMerge').focus();
+  });
+}
+
+/* ---------- Connexion (e-mail + mot de passe ; pas de lien magique : il ouvrirait Safari au lieu de l'appli) ---------- */
+function loadSupabase() {
+  if (window.supabase?.createClient) return Promise.resolve();
+  return sbLoading ||= new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = SB_JS; s.async = true;
+    s.onload = () => (window.supabase?.createClient ? res() : rej(new Error('supabase.js invalide')));
+    s.onerror = () => { sbLoading = null; s.remove(); rej(new Error('Impossible de charger la bibliothèque de synchro (hors ligne ?)')); };
+    document.head.appendChild(s);
+  });
+}
+async function getSB() {
+  if (sbClient) return sbClient;
+  await loadSupabase();
+  sbClient = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'implicit', storageKey: AUTH_KEY } });
+  sbClient.auth.onAuthStateChange((ev, session) => {
+    // jamais d'appel Supabase directement dans ce rappel (recommandation supabase-js)
+    setTimeout(() => {
+      const was = sbSession?.user?.id; sbSession = session || null;
+      if (ev === 'SIGNED_OUT') { clearInterval(syncTimer); renderAccount(); return; }
+      if (session && session.user?.id !== was) { renderAccount(); startSyncTimers(); syncNow(); }
+    }, 0);
+  });
+  return sbClient;
+}
+function authMsg(html, state = 'error') { const el = $('#authMsg'); if (!el) return; el.innerHTML = html; el.dataset.state = state; el.hidden = !html; }
+function authErrText(e) {
+  const code = String(e?.code || ''), msg = String(e?.message || '');
+  if (code === 'invalid_credentials' || /invalid login/i.test(msg)) return 'E-mail ou mot de passe incorrect.';
+  if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) return 'NOT_CONFIRMED';
+  if (code === 'user_already_exists' || /already registered/i.test(msg)) return 'Un compte existe déjà avec cet e-mail : utilise « Se connecter » (ou « Mot de passe oublié »).';
+  if (code === 'weak_password' || /password should|weak/i.test(msg)) return 'Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.';
+  if (/rate_limit|over_email_send_rate_limit/.test(code) || /rate limit|too many/i.test(msg)) return 'Trop d\u2019e-mails envoyés d\u2019un coup (limite Supabase gratuite : quelques e-mails par heure). Réessaie plus tard.';
+  if (code === 'email_address_invalid' || /invalid.*email|email.*invalid/i.test(msg)) return 'Adresse e-mail invalide.';
+  if (code === 'signup_disabled' || /signups not allowed/i.test(msg)) return 'Les inscriptions sont désactivées dans Supabase (Authentication → Sign In / Providers → « Allow new users to sign up »).';
+  if (navigator.onLine === false || /fetch|network|load failed/i.test(msg) || e?.status === 0) return 'Pas de connexion internet : réessaie quand tu as du réseau.';
+  return 'Erreur : ' + esc(msg || code || 'inconnue');
+}
+const authCreds = () => ({ email: $('#authEmail').value.trim().toLowerCase(), password: $('#authPass').value });
+function notConfirmedMsg(email) {
+  authMsg(`📧 Ton adresse n\u2019est pas encore confirmée. Ouvre l\u2019e-mail « Confirm your signup » envoyé à <b>${esc(email)}</b> et touche le lien, puis reviens ici et connecte-toi.
+    <button class="btn ghost block small mt8" type="button" id="authResend">Renvoyer l\u2019e-mail de confirmation</button>`, 'warn');
+  $('#authResend').onclick = async () => {
+    try { const sb = await getSB(); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: SITE_URL } }); if (error) throw error; authMsg('📧 E-mail de confirmation renvoyé. Pense à regarder les spams.', 'ok'); }
+    catch (e) { authMsg(authErrText(e)); }
+  };
+}
+async function authRun(btn, fn) {
+  const b = $(btn); if (b.disabled) return; b.disabled = true; authMsg('');
+  try { await fn(await getSB()); } catch (e) { authMsg(esc(e.message || 'Erreur')); } finally { b.disabled = false; }
+}
+async function doLogin(e) {
+  e?.preventDefault();
+  const { email, password } = authCreds();
+  if (!email || !password) return authMsg('Entre ton e-mail et ton mot de passe.');
+  await authRun('#authLogin', async sb => {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { const t = authErrText(error); return t === 'NOT_CONFIRMED' ? notConfirmedMsg(email) : authMsg(t); }
+    $('#authPass').value = ''; authMsg(''); await onSignedIn(data.session);
+  });
+}
+async function doSignup() {
+  const { email, password } = authCreds();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg('Entre une adresse e-mail valide.');
+  if (password.length < 8) return authMsg('Choisis un mot de passe d\u2019au moins 8 caractères.');
+  await authRun('#authSignup', async sb => {
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: SITE_URL } });
+    if (error) { const t = authErrText(error); return authMsg(t === 'NOT_CONFIRMED' ? 'Compte créé, confirme ton e-mail.' : t); }
+    if (data.session) { $('#authPass').value = ''; return onSignedIn(data.session); }
+    if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return authMsg('Un compte existe déjà avec cet e-mail : utilise « Se connecter » (ou « Mot de passe oublié »).');
+    authMsg(`✅ Compte créé. Supabase t\u2019a envoyé un e-mail de confirmation à <b>${esc(email)}</b> : touche le lien, puis reviens dans l\u2019appli et touche « Se connecter ».<br><small>Le lien s\u2019ouvre dans Safari, c\u2019est normal. Reviens ensuite dans Coach Killian depuis l\u2019écran d\u2019accueil.</small>`, 'ok');
+  });
+}
+async function doReset() {
+  const { email } = authCreds();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg('Entre d\u2019abord ton adresse e-mail ci-dessus, puis touche « Mot de passe oublié ».');
+  await authRun('#authReset', async sb => {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE_URL });
+    if (error) return authMsg(authErrText(error));
+    authMsg(`📧 Si un compte existe pour <b>${esc(email)}</b>, un e-mail « Reset password » arrive. Touche le lien : il ouvre la page dans Safari où tu choisis un nouveau mot de passe. Ensuite, connecte-toi ici avec ce nouveau mot de passe.`, 'ok');
+  });
+}
+async function doLogout() {
+  if (!confirm('Se déconnecter ? Tes données restent sur cet appareil ; la synchro reprendra quand tu te reconnecteras.')) return;
+  try { const sb = await getSB(); await sb.auth.signOut({ scope: 'local' }); } catch { }
+  sbSession = null; clearInterval(syncTimer); renderAccount(); toast('Déconnecté');
+}
+async function onSignedIn(session) {
+  sbSession = session; renderAccount(); startSyncTimers();
+  await syncNow();
+}
+function renderAccount() {
+  if (!$('#syncCard')) return;
+  const inn = !!sbSession;
+  $('#syncOut').hidden = inn; $('#syncIn').hidden = !inn;
+  if (inn) $('#syncEmail').textContent = sbSession.user?.email || SY.email || '';
+  else if (SY.email && !$('#authEmail').value) $('#authEmail').value = SY.email;
+  renderSyncStatus();
+}
+/* Lien reçu par e-mail ouvert dans le navigateur (#access_token=…&type=recovery|signup, ou #error=…) */
+async function handleAuthHash() {
+  const p = new URLSearchParams(AUTH_HASH);
+  show('settings');
+  if (p.get('error') || p.get('error_code')) {
+    const expired = /expired|otp_expired/i.test(p.get('error_code') + ' ' + p.get('error_description'));
+    authMsg(expired ? '⏰ Ce lien a expiré ou a déjà servi. Demande un nouvel e-mail (« Mot de passe oublié » ou « Créer un compte » → renvoyer).' : 'Lien invalide : ' + esc(p.get('error_description') || p.get('error')));
+    return;
+  }
+  try {
+    const sb = await getSB();
+    const { data, error } = await sb.auth.setSession({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token') });
+    if (error) throw error;
+    if (p.get('type') === 'recovery') return openNewPassword(data.session);
+    authMsg('✅ E-mail confirmé ! Si tu utilises l\u2019appli installée sur l\u2019écran d\u2019accueil, ouvre-la et connecte-toi avec ton e-mail et ton mot de passe.', 'ok');
+    await onSignedIn(data.session);
+  } catch (e) { authMsg(authErrText(e)); }
+}
+function openNewPassword(session) {
+  openSheet(`<h3><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Nouveau mot de passe</h3>
+    <p class="hint">Pour <b>${esc(session?.user?.email || '')}</b>. Au moins 8 caractères.</p>
+    <label>Nouveau mot de passe<input type="password" id="npPass" autocomplete="new-password" minlength="8"></label>
+    <button class="btn block mt8" id="npSave">Enregistrer</button>
+    <div class="ai-error" id="npErr" hidden></div>`);
+  $('#npSave').onclick = async () => {
+    const pw = $('#npPass').value; if (pw.length < 8) { $('#npErr').hidden = false; $('#npErr').textContent = 'Au moins 8 caractères.'; return; }
+    const sb = await getSB(); const { error } = await sb.auth.updateUser({ password: pw });
+    if (error) { $('#npErr').hidden = false; $('#npErr').innerHTML = authErrText(error); return; }
+    closeSheet(); authMsg('✅ Mot de passe changé. Dans l\u2019appli de l\u2019écran d\u2019accueil, connecte-toi avec ce nouveau mot de passe.', 'ok');
+    await onSignedIn(session);
+  };
+}
+function bindSync() {
+  $('#authForm').onsubmit = doLogin;
+  $('#authSignup').onclick = doSignup;
+  $('#authReset').onclick = doReset;
+  $('#authLogout').onclick = doLogout;
+  $('#authPassToggle').onclick = () => { const i = $('#authPass'); i.type = i.type === 'password' ? 'text' : 'password'; };
+  $('#syncNowBtn').onclick = async () => { const b = $('#syncNowBtn'); b.disabled = true; await syncNow(); b.disabled = false; if (!SY.err) toast('☁️ Synchronisé'); };
+  let lastFocus = 0;
+  const onBack = () => { if (!sbSession || document.hidden || Date.now() - lastFocus < 15000) return; lastFocus = Date.now(); syncNow(); };
+  document.addEventListener('visibilitychange', onBack);
+  window.addEventListener('focus', onBack);
+  window.addEventListener('online', () => { if (sbSession) syncNow(); else renderSyncStatus(); });
+  window.addEventListener('offline', renderSyncStatus);
+  document.addEventListener('focusout', () => setTimeout(() => { if (syncPendingRender && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) syncRender(); }, 300));
+  setInterval(renderSyncStatus, 30000);
+}
+async function initSync() {
+  renderAccount();
+  if (AUTH_HASH) return handleAuthHash();
+  let hasAuth = false; try { hasAuth = !!localStorage.getItem(AUTH_KEY); } catch { }
+  if (!hasAuth) return; // jamais connecté : on ne charge même pas la bibliothèque
+  try {
+    const sb = await getSB();
+    const { data } = await sb.auth.getSession();
+    if (data?.session) await onSignedIn(data.session);
+  } catch (e) { SY.err = syncErrInfo(e); renderSyncStatus(); }
+}
+
 /* ---------- Fiche (bottom sheet) ---------- */
 let sheetOnClose = null;
 function openSheet(html, onClose) {
@@ -2522,6 +2956,7 @@ function closeSheet() {
 
 /* ---------- Navigation ---------- */
 function show(view) {
+  if (syncPendingRender) { syncPendingRender = false; renderAll(); }
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
   $('#datenav').style.visibility = (view === 'today' || view === 'add' || view === 'train' || (view === 'recipes' && recipeMode !== 'courses')) ? 'visible' : 'hidden';
@@ -2604,6 +3039,8 @@ function bind() {
   bindAISettings();
   bindShop();
   bindFrigo();
+  bindSync();
+  $('#syncDot').onclick = () => show('settings');
 
   $('#sessionSeg').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === S.draft.type) return;
@@ -2702,7 +3139,9 @@ function bind() {
   $('#exportBtn').onclick = exportData;
   $('#importInput').onchange = e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; };
   $('#resetBtn').onclick = () => {
-    if (!confirm('Effacer TOUTES les données (repas, séances, poids, liste de courses) ? Pense à exporter avant. Les photos physique et les instantanés automatiques sont gardés.')) return;
+    if (!confirm(`Effacer TOUTES les données (repas, séances, poids, liste de courses) de cet appareil ? Pense à exporter avant. Les photos physique et les instantanés automatiques sont gardés.${sbSession ? ' Tu seras déconnecté de la synchro ; les données du cloud ne sont pas effacées.' : ''}`)) return;
+    if (sbSession) { try { sbClient.auth.signOut({ scope: 'local' }); } catch { } sbSession = null; }
+    SY = syncFresh(); syncSave(); clearInterval(syncTimer);
     localStorage.removeItem(STORE_KEY); localStorage.removeItem(SHOP_KEY); S = freshState(); save(); C = shopFresh(); shopSave(); renderAll(); show('today'); toast('Données effacées');
   };
 
@@ -2714,6 +3153,7 @@ function bind() {
 bind();
 renderAll();
 { const h = (location.hash || '').slice(1); if (h === 'courses' || h === 'frigo') { recipeMode = h; setRecipeMode(h); } show(h === 'courses' || h === 'frigo' ? 'recipes' : ['today', 'add', 'recipes', 'train', 'progress', 'settings'].includes(h) ? h : 'today'); }
+initSync();
 // stockage : persistant si possible, instantané du jour, détection d'un effacement par iOS
 requestPersist();
 if (freshStart) idbAll('snaps').then(all => { const s = all.filter(x => x.data && hasData(x.data)).sort((a, b) => b.day.localeCompare(a.day))[0]; if (s && !hasData(S)) { wipedSnap = s; renderBackupBanner(); } }).catch(() => { });
@@ -2721,4 +3161,4 @@ else dailySnapshot();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW', e)));
 }
-window.CoachKillian = { analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, getBarcodeDetector, loadBarcodePolyfill }; // pour le débogage / les tests
+window.CoachKillian = { analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill }; // pour le débogage / les tests
