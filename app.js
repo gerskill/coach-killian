@@ -2204,10 +2204,40 @@ function cardPos(card) {
   return attrShort(best);
 }
 function athleteSilhouette() {
-  return `<svg class="fut-sil" viewBox="0 0 200 280" aria-hidden="true" fill="currentColor">
-    <g opacity=".92">
-      <circle cx="100" cy="36" r="20"/>
-      <path d="M88 56 L112 56 L116 74 L154 92 L162 132 L144 138 L136 108 L126 104 L130 172 L148 248 L122 254 L114 186 L100 176 L86 186 L78 254 L52 248 L70 172 L74 104 L64 108 L56 138 L38 132 L46 92 L84 74 Z"/>
+  return `<svg class="fut-sil" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" aria-hidden="true" fill="currentColor">
+    <g>
+      <ellipse cx="71" cy="46" rx="4.5" ry="8"/>
+      <ellipse cx="129" cy="46" rx="4.5" ry="8"/>
+      <path d="M100 10 C88 10 78 18 75 34 C74 46 78 58 88 68 C94 74 98 78 100 78 C102 78 106 74 112 68 C122 58 126 46 125 34 C122 18 112 10 100 10Z"/>
+      <path d="M87 74 C93 71 107 71 113 74 L118 94 C108 99 92 99 82 94Z"/>
+      <path opacity=".2" d="M90 76 C96 80 104 80 110 76 C108 84 104 88 100 88 C96 88 92 84 90 76Z"/>
+      <path d="M80 94
+        C58 96 36 110 22 126
+        C14 138 12 152 12 168
+        C12 184 14 200 18 214
+        C22 224 32 228 40 222
+        C46 218 48 208 48 198
+        C48 184 50 172 54 162
+        C52 184 58 212 70 232
+        C78 238 122 238 130 232
+        C142 212 148 184 146 162
+        C150 172 152 184 152 198
+        C152 208 154 218 160 222
+        C168 228 178 224 182 214
+        C186 200 188 184 188 168
+        C188 152 186 138 178 126
+        C164 110 142 96 120 94Z"/>
+      <path opacity=".2" d="M100 118 C84 119 68 126 62 144 C74 150 88 146 100 134 C112 146 126 150 138 144 C132 126 116 119 100 118Z"/>
+      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" opacity=".4">
+        <path stroke-width="2" d="M100 118 V214"/>
+        <path stroke-width="2.2" d="M100 122 C84 125 70 134 64 150"/>
+        <path stroke-width="2.2" d="M100 122 C116 125 130 134 136 150"/>
+        <path stroke-width="1.7" d="M66 140 C54 145 40 146 28 140"/>
+        <path stroke-width="1.7" d="M134 140 C146 145 160 146 172 140"/>
+        <path stroke-width="1.6" d="M86 164 H98 M102 164 H114 M86 180 H98 M102 180 H114 M88 196 H98 M102 196 H114"/>
+        <path stroke-width="1.5" d="M30 162 C26 170 24 180 25 194"/>
+        <path stroke-width="1.5" d="M170 162 C174 170 176 180 175 194"/>
+      </g>
     </g>
   </svg>`;
 }
@@ -2366,7 +2396,7 @@ async function shareCard() {
   if (tier === 'if') { ctx.shadowColor = col.metal; ctx.shadowBlur = 24; ctx.stroke(); }
   ctx.restore();
   // joueur
-  const pBox = { x: cx + cw * .22, y: cy + ch * .06, w: cw * .72, h: ch * .55 };
+  const pBox = { x: cx + cw * .26, y: cy + ch * .03, w: cw * .72, h: ch * .47 };
   const drawPlayer = async () => {
     if (avSrc) {
       try {
@@ -2385,20 +2415,21 @@ async function shareCard() {
         return;
       } catch { }
     }
-    // silhouette (même pose de face que le SVG), fondue hors écran pour ne pas trouer la carte
+    // même SVG que la carte, dessiné hors écran puis fondu vers le bandeau du nom
     const off = document.createElement('canvas'); off.width = pBox.w; off.height = pBox.h;
     const o = off.getContext('2d');
-    o.translate(pBox.w * .08, pBox.h * .02);
-    const s = pBox.h / 280;
-    o.scale(s, s);
-    o.fillStyle = col.ink; o.globalAlpha = .92;
-    o.beginPath(); o.arc(100, 36, 20, 0, 7); o.fill();
-    o.fill(new Path2D("M88 56 L112 56 L116 74 L154 92 L162 132 L144 138 L136 108 L126 104 L130 172 L148 248 L122 254 L114 186 L100 176 L86 186 L78 254 L52 248 L70 172 L74 104 L64 108 L56 138 L38 132 L46 92 L84 74 Z"));
-    o.setTransform(1, 0, 0, 1, 0, 0);
-    const fade = o.createLinearGradient(0, pBox.h * .62, 0, pBox.h);
+    try {
+      const raw = athleteSilhouette().replace('<svg', `<svg style="color:${col.ink}"`);
+      const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw);
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const padX = pBox.w * .02, padY = pBox.h * .02;
+      o.drawImage(img, padX, padY, pBox.w - padX * 2, pBox.h - padY);
+    } catch { }
+    const fade = o.createLinearGradient(0, pBox.h * .70, 0, pBox.h);
     fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
     o.globalCompositeOperation = 'destination-out';
-    o.fillStyle = fade; o.fillRect(0, pBox.h * .62, pBox.w, pBox.h * .38);
+    o.fillStyle = fade; o.fillRect(0, pBox.h * .70, pBox.w, pBox.h * .30);
     ctx.drawImage(off, pBox.x, pBox.y);
   };
   await drawPlayer();
@@ -2415,22 +2446,22 @@ async function shareCard() {
   ctx.font = font700.replace('80px', Math.round(cw * .045) + 'px');
   ctx.fillText(String(card.rank || '').toUpperCase(), rx, ry + cw * .22);
   // nom
-  const ny = cy + ch * .655;
+  const ny = cy + ch * .505;
   ctx.strokeStyle = col.ink; ctx.globalAlpha = .35; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(cx + cw * .12, ny); ctx.lineTo(cx + cw * .88, ny); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx + cw * .12, ny + cw * .11); ctx.lineTo(cx + cw * .88, ny + cw * .11); ctx.stroke();
-  ctx.globalAlpha = 1; ctx.font = font800.replace('200px', Math.round(cw * .095) + 'px');
+  ctx.beginPath(); ctx.moveTo(cx + cw * .12, ny + cw * .09); ctx.lineTo(cx + cw * .88, ny + cw * .09); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.font = font800.replace('200px', Math.round(cw * .08) + 'px');
   ctx.fillStyle = col.ink;
-  ctx.fillText(String(who || '').toUpperCase(), cx + cw / 2, ny + cw * .09);
-  // stats
+  ctx.fillText(String(who || '').toUpperCase(), cx + cw / 2, ny + cw * .072);
+  // stats (sous le bandeau du nom, au-dessus de la pointe)
   const drawStat = (k, x, y) => {
     ctx.textAlign = 'center';
-    ctx.font = font800.replace('200px', Math.round(cw * .085) + 'px');
+    ctx.font = font800.replace('200px', Math.round(cw * .08) + 'px');
     ctx.fillText(String(card.attrs[k] ?? '—'), x - cw * .04, y);
-    ctx.font = font600.replace('60px', Math.round(cw * .05) + 'px');
+    ctx.font = font600.replace('60px', Math.round(cw * .048) + 'px');
     ctx.fillText(attrShort(k), x + cw * .07, y);
   };
-  const sy0 = ny + cw * .20, gap = cw * .095, lx = cx + cw * .30, rx2 = cx + cw * .70;
+  const sy0 = ny + cw * .20, gap = cw * .075, lx = cx + cw * .30, rx2 = cx + cw * .70;
   FUT_STAT_L.forEach((k, i) => drawStat(k, lx, sy0 + i * gap));
   FUT_STAT_R.forEach((k, i) => drawStat(k, rx2, sy0 + i * gap));
   ctx.globalAlpha = .35; ctx.lineWidth = 2;
