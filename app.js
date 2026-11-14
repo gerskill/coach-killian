@@ -219,7 +219,8 @@ function freshState() {
     favs: [],         // repas favoris (1 tap dans Ajouter)
     shakerId: 'shaker', // repas du bouton « shaker en 1 tap »
     rest: null,       // minuteur de repos en cours { end, total, label }
-    lastBackup: 0, backupSnooze: 0, kcalBump: ''
+    lastBackup: 0, backupSnooze: 0, kcalBump: '',
+    cardAlbum: []   // instantanés mensuels de la carte coach
   };
 }
 let freshStart = false;
@@ -330,7 +331,7 @@ function renderToday() {
       <button class="del" data-del="${e.id}" aria-label="Supprimer">✕</button>
     </li>`).join('') : '<li class="empty"><span class="empty-ic"><svg class=\"i\" aria-hidden=\"true\"><use href=\"#i-book\"/></svg></span><b>Rien pour l\u2019instant</b><span>Ajoute ton premier repas avec l\u2019onglet Ajouter.</span></li>';
   renderWeekChart('#weekChart', curDate);
-  renderShakerBtn(); renderBackupBanner(); renderFavs();
+  renderShakerBtn(); renderBackupBanner(); renderFavs(); renderTrainHome($('#trainHome'));
   $('#addFor').textContent = `Ajout pour : ${dateLabel(curDate).toLowerCase()} (${parseKey(curDate).toLocaleDateString('fr-FR')})`;
 }
 
@@ -1888,6 +1889,558 @@ function sessionSeconds(type, draft, onlyLeft) {
 }
 const hmin = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 const setTxt = s => (s.w ? `${String(s.w).replace('.', ',')} kg×${s.r}` : `${s.r} reps`);
+/* ---------- 🔥 Semaine, séance active, carte coach, amis ---------- */
+const WD_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const ATTRS = ['PEC', 'DOS', 'JAM', 'EPA', 'BRAS', 'REG'];
+const ATTR_LABEL = { PEC: 'Pecs', DOS: 'Dos', JAM: 'Jambes', EPA: 'Épaules', BRAS: 'Bras', REG: 'Régularité' };
+const CARD_RANKS = [
+  { min: 90, name: 'Légende' }, { min: 80, name: 'Titan' }, { min: 70, name: 'Champion' },
+  { min: 60, name: 'Guerrier' }, { min: 50, name: 'Combattant' }, { min: 0, name: 'Recrue' }
+];
+/* 1RM / poids de corps : débutant → élite. Haltères = 2 × charge d'une main. Dips / tractions = poids du corps + additionnel. */
+const CARD_EX = {
+  'Développé couché haltères': { attr: 'PEC', mode: 'db', beg: 0.50, elite: 1.80 },
+  'Dips buste penché':         { attr: 'PEC', mode: 'bw', beg: 0.85, elite: 2.00 },
+  'Rowing barre buste penché': { attr: 'DOS', mode: 'bar', beg: 0.50, elite: 1.80 },
+  'Tractions prise large':     { attr: 'DOS', mode: 'bw', beg: 0.85, elite: 2.00 },
+  'Soulevé de terre':          { attr: 'JAM', mode: 'bar', beg: 1.00, elite: 2.75 },
+  'Squat bulgare':             { attr: 'JAM', mode: 'db', beg: 0.40, elite: 1.60 },
+  'Hip thrust barre':          { attr: 'JAM', mode: 'bar', beg: 0.80, elite: 2.75 },
+  'Développé militaire barre': { attr: 'EPA', mode: 'bar', beg: 0.40, elite: 1.40 },
+  'Curl haltères':             { attr: 'BRAS', mode: 'db', beg: 0.20, elite: 0.85 },
+  'Barre au front':            { attr: 'BRAS', mode: 'bar', beg: 0.20, elite: 0.80 }
+};
+const EX_BODY = {
+  'Développé couché haltères': ['chest', 'shoulders', 'triceps'],
+  'Rowing barre buste penché': ['lats', 'traps', 'biceps', 'lowerback'],
+  'Squat bulgare': ['quads', 'glutes', 'hammies'],
+  'Développé militaire barre': ['shoulders', 'triceps'],
+  'Curl haltères': ['biceps'],
+  'Soulevé de terre': ['hammies', 'glutes', 'lowerback', 'traps', 'lats'],
+  'Dips buste penché': ['chest', 'triceps', 'shoulders'],
+  'Tractions prise large': ['lats', 'biceps'],
+  'Hip thrust barre': ['glutes', 'hammies'],
+  'Barre au front': ['triceps']
+};
+function curBodyweight() {
+  const ws = (S.weights || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  return (ws.length ? +ws[ws.length - 1].kg : +S.profile.startW) || 64;
+}
+function weekStart(k = todayKey()) {
+  const d = parseKey(k), n = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - n);
+  return keyOf(d);
+}
+function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
+function workoutDays() { return [...new Set((S.workouts || []).map(w => w.date))].sort(); }
+function sessionStreak(today = todayKey(), workouts) {
+  const dates = workouts ? [...new Set(workouts.map(w => w.date))].sort() : workoutDays();
+  if (!dates.length) return 0;
+  const last = dates[dates.length - 1];
+  if (daysBetween(last, today) > 2) return 0;
+  let n = 1, cur = last;
+  for (let i = dates.length - 2; i >= 0; i--) {
+    const gap = daysBetween(dates[i], cur);
+    if (gap === 0) continue;
+    if (gap <= 2) { n++; cur = dates[i]; } else break;
+  }
+  return n;
+}
+function nextPlanned(today = todayKey()) {
+  const dates = workoutDays(), nextType = suggestedType();
+  if (!dates.length) return { date: today, type: nextType, overdue: false };
+  const last = dates[dates.length - 1];
+  if (last === today) return { date: addDays(today, 2), type: nextType, overdue: false };
+  const due = addDays(last, 2);
+  if (due >= today) return { date: due, type: nextType, overdue: false };
+  return { date: today, type: nextType, overdue: true };
+}
+function plannedSet() {
+  const dates = workoutDays(), today = todayKey(), out = new Set();
+  const seed = dates.length ? dates[dates.length - 1] : today;
+  for (let i = -28; i <= 28; i += 2) out.add(addDays(seed, i));
+  if (dates.length && addDays(dates[dates.length - 1], 2) < today) out.add(today);
+  return out;
+}
+function weekStatus(today = todayKey()) {
+  const start = weekStart(today), done = new Set(workoutDays()), planned = plannedSet();
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(start, i);
+    let st = 'rest';
+    if (done.has(date)) st = 'done';
+    else if (planned.has(date)) st = date < today ? 'missed' : 'planned';
+    return { date, letter: WD_LETTERS[i], st, today: date === today };
+  });
+}
+function coachLine(today = todayKey()) {
+  const next = nextPlanned(today), streak = sessionStreak(today), doneToday = workoutDays().includes(today);
+  const when = d => d === today ? 'aujourd\u2019hui' : d === addDays(today, 1) ? 'demain' : dateLabel(d).toLowerCase();
+  if (doneToday) return `Séance ${S.workouts.filter(w => w.date === today).pop().type} faite. Prochaine : ${when(next.date)} \u2013 séance ${next.type}.`;
+  if (next.overdue) return `Séance ${next.type} en retard : on s\u2019y met aujourd\u2019hui.`;
+  if (next.date === today) return `Aujourd\u2019hui : séance ${next.type}.`;
+  if (next.date === addDays(today, 1)) return `Repos aujourd\u2019hui, demain on attaque la séance ${next.type}.`;
+  return `Repos aujourd\u2019hui, séance ${next.type} ${when(next.date)}.`;
+}
+function renderTrainHome(el) {
+  if (!el) return;
+  const today = todayKey(), streak = sessionStreak(), next = nextPlanned(), week = weekStatus();
+  const nextLbl = next.date === today ? `Aujourd\u2019hui \u2013 Séance ${next.type}` : `${dateLabel(next.date)} \u2013 Séance ${next.type}`;
+  const compact = el.id === 'trainHomeSess';
+  el.innerHTML = `<div class="th-top"><div class="th-streak"><b>${streak}</b><span>🔥 série${streak > 1 ? 's' : ''} de séances</span></div></div>
+    <p class="th-coach" id="${el.id}Coach">${esc(coachLine())}</p>
+    ${compact ? '' : `<div class="th-week" aria-label="Ta semaine">${week.map(d => `<div class="wd ${d.st}${d.today ? ' today' : ''}" title="${esc(dateLabel(d.date))}">
+      <span class="d">${d.letter}</span><span class="m">${d.st === 'done' ? '✓' : d.st === 'planned' ? '○' : d.st === 'missed' ? '×' : '–'}</span></div>`).join('')}</div>
+    <p class="hint" style="margin:-8px 0 10px">Ta semaine : ✓ faite · ○ prévue · – repos</p>
+    <button class="btn block th-next" data-goto="train" data-nextsess="${next.type}"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg> Prochaine : ${esc(nextLbl)}</button>
+    <button class="btn ghost block th-alt" data-othersess="${next.type === 'A' ? 'B' : 'A'}">Autre séance</button>`}`;
+}
+
+function bodySvg(side, on) {
+  const H = m => `class="m${on.has(m) ? ' on' : ''}" data-m="${m}"`;
+  if (side === 'front') return `<svg viewBox="0 0 80 160" aria-hidden="true">
+    <circle cx="40" cy="14" r="10" fill="var(--card3)" stroke="var(--line)"/>
+    <rect x="36" y="23" width="8" height="8" rx="2" fill="var(--card3)"/>
+    <ellipse cx="22" cy="42" rx="9" ry="8" ${H('shoulders')}/>
+    <ellipse cx="58" cy="42" rx="9" ry="8" ${H('shoulders')}/>
+    <path d="M28 38h24l4 28H24z" ${H('chest')}/>
+    <rect x="26" y="64" width="28" height="18" rx="3" ${H('abs')}/>
+    <rect x="10" y="48" width="10" height="28" rx="5" ${H('biceps')}/>
+    <rect x="60" y="48" width="10" height="28" rx="5" ${H('biceps')}/>
+    <rect x="10" y="74" width="9" height="22" rx="4" fill="var(--card3)"/>
+    <rect x="61" y="74" width="9" height="22" rx="4" fill="var(--card3)"/>
+    <rect x="24" y="82" width="14" height="36" rx="6" ${H('quads')}/>
+    <rect x="42" y="82" width="14" height="36" rx="6" ${H('quads')}/>
+    <rect x="25" y="118" width="12" height="30" rx="5" fill="var(--card3)"/>
+    <rect x="43" y="118" width="12" height="30" rx="5" fill="var(--card3)"/>
+  </svg>`;
+  return `<svg viewBox="0 0 80 160" aria-hidden="true">
+    <circle cx="40" cy="14" r="10" fill="var(--card3)" stroke="var(--line)"/>
+    <rect x="36" y="23" width="8" height="8" rx="2" fill="var(--card3)"/>
+    <path d="M24 36h32l-4 16H28z" ${H('traps')}/>
+    <path d="M20 48h40l-6 32H26z" ${H('lats')}/>
+    <rect x="28" y="78" width="24" height="10" rx="3" ${H('lowerback')}/>
+    <rect x="10" y="48" width="10" height="28" rx="5" ${H('triceps')}/>
+    <rect x="60" y="48" width="10" height="28" rx="5" ${H('triceps')}/>
+    <rect x="10" y="74" width="9" height="22" rx="4" fill="var(--card3)"/>
+    <rect x="61" y="74" width="9" height="22" rx="4" fill="var(--card3)"/>
+    <path d="M24 88h14l2 16H26z" ${H('glutes')}/>
+    <path d="M42 88h14l-2 16H40z" ${H('glutes')}/>
+    <rect x="24" y="104" width="14" height="22" rx="5" ${H('hammies')}/>
+    <rect x="42" y="104" width="14" height="22" rx="5" ${H('hammies')}/>
+    <rect x="25" y="126" width="12" height="22" rx="5" fill="var(--card3)"/>
+    <rect x="43" y="126" width="12" height="22" rx="5" fill="var(--card3)"/>
+  </svg>`;
+}
+function sessionMuscles(type) {
+  const on = new Set();
+  (WORKOUTS[type] || []).forEach(e => (EX_BODY[e.name] || []).forEach(m => on.add(m)));
+  return on;
+}
+function renderSessOverview() {
+  const el = $('#sessOverview'); if (!el) return;
+  const d = S.draft, type = d.type, nSets = (WORKOUTS[type] || []).reduce((a, e) => a + e.sets, 0);
+  const dur = warmupSeconds() + sessionSeconds(type);
+  const on = sessionMuscles(type);
+  el.innerHTML = `<div class="sess-meta"><span><b>${nSets}</b> séries</span><span><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg> ≈ <b>${hmin(dur)}</b></span></div>
+    <div class="sess-body"><figure>${bodySvg('front', on)}<figcaption>Face</figcaption></figure><figure>${bodySvg('back', on)}<figcaption>Dos</figcaption></figure></div>`;
+}
+function lastSetLine(name) {
+  const lp = lastPerf(name);
+  if (!lp || !lp.sets.length) return 'pas encore de perf';
+  const s = lp.sets[0];
+  return `${lp.sets.length} séries · ${setTxt(s)}${lp.sets.length > 1 ? '…' : ''}`;
+}
+function sessStarted() { return !!(S.draft && S.draft.t0); }
+function sessElapsed() { return S.draft?.t0 ? Math.max(0, Math.floor((Date.now() - S.draft.t0) / 1000)) : 0; }
+let sessTick = null;
+function startSession(type) {
+  if (type && S.draft?.type !== type) {
+    const filled = S.draft?.ex?.some(x => x.sets.some(s => s.r !== '' || s.w !== ''));
+    if (filled && !confirm('Changer de séance efface ce que tu as saisi. Continuer ?')) return;
+    S.draft = newDraft(type);
+  }
+  if (!S.draft) S.draft = newDraft(suggestedType());
+  if (!S.draft.t0) {
+    S.draft.t0 = Date.now();
+    S.draft.ex.forEach(ex => {
+      const lp = lastPerf(ex.name);
+      ex.sets.forEach((s, j) => {
+        const ph = lp && lp.sets[j];
+        if (ph && s.w === '' && s.r === '') { s.w = ph.w === undefined ? '' : ph.w; s.r = ph.r === undefined ? '' : ph.r; }
+      });
+    });
+  }
+  save(); show('train'); renderTrain();
+}
+function cancelSession() {
+  if (!sessStarted()) return;
+  if (!confirm('Annuler la séance en cours ? Les séries saisies sont gardées.')) return;
+  delete S.draft.t0; S.rest = null; save(); renderTrain(); renderRest(); toast('Séance annulée');
+}
+function renderSessSticky() {
+  const el = $('#sessSticky'); if (!el) return;
+  const on = sessStarted(), train = $('#view-train')?.classList.contains('active');
+  if (!train && !on) { el.hidden = true; document.body.classList.remove('sess-on'); return; }
+  el.hidden = false; document.body.classList.toggle('sess-on', on && train); document.body.classList.toggle('sess-pad', train);
+  if (!on) {
+    const n = nextPlanned();
+    el.innerHTML = `<button class="btn block" id="startSession"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg> Commencer</button>`;
+    return;
+  }
+  el.innerHTML = `<div class="sess-chrono"><span>Séance ${esc(S.draft.type)}</span><b id="sessChrono">${mmss(sessElapsed())}</b>
+    <span class="row" style="gap:6px"><button class="btn ghost small" id="cancelSession">Annuler</button></span></div>`;
+}
+function tickSessChrono() {
+  clearInterval(sessTick); sessTick = null;
+  if (!sessStarted()) return;
+  const step = () => { const n = $('#sessChrono'); if (n) n.textContent = mmss(sessElapsed()); };
+  step(); sessTick = setInterval(step, 250);
+}
+
+function ratioOfSet(name, w, r, bw) {
+  const def = CARD_EX[name]; if (!def) return null;
+  const ww = +w || 0, rr = +r || 0; if (rr <= 0) return null;
+  let rm = 0;
+  if (def.mode === 'db') rm = 2 * epley(ww, rr);
+  else if (def.mode === 'bw') rm = epley(bw + ww, rr);
+  else rm = epley(ww, rr);
+  return { rm, ratio: rm / bw, def };
+}
+function scoreFromRatio(ratio, beg, elite) {
+  const t = Math.max(0, Math.min(1, (ratio - beg) / (elite - beg)));
+  return Math.round(40 + 59 * t);
+}
+function computeCard(workouts = S.workouts, opts = {}) {
+  const bw = opts.bw || curBodyweight();
+  const today = opts.today || todayKey();
+  const best = {};
+  (workouts || []).forEach(w => (w.ex || []).forEach(e => {
+    const def = CARD_EX[e.name]; if (!def) return;
+    (e.sets || []).forEach(s => {
+      const x = ratioOfSet(e.name, s.w, s.r, bw); if (!x) return;
+      const sc = scoreFromRatio(x.ratio, x.def.beg, x.def.elite);
+      const cur = best[e.name];
+      if (!cur || sc > cur.score) best[e.name] = { score: sc, ratio: x.ratio, rm: x.rm, date: w.date, w: +s.w || 0, r: +s.r, def };
+    });
+  }));
+  const attrs = {}, detail = {};
+  for (const k of ['PEC', 'DOS', 'JAM', 'EPA', 'BRAS']) {
+    const parts = Object.entries(best).filter(([, v]) => v.def.attr === k);
+    if (!parts.length) { attrs[k] = 40; detail[k] = { empty: true, score: 40 }; }
+    else {
+      const top = parts.reduce((a, b) => a[1].score >= b[1].score ? a : b);
+      attrs[k] = top[1].score;
+      detail[k] = { empty: false, score: top[1].score, ex: top[0], ...top[1] };
+    }
+  }
+  const from = addDays(today, -27);
+  const done = new Set((workouts || []).filter(w => w.date >= from && w.date <= today).map(w => w.date)).size;
+  const streak = sessionStreak(today, workouts);
+  const adh = Math.min(1, done / 14), stN = Math.min(1, streak / 14);
+  attrs.REG = Math.round(40 + 59 * (0.7 * adh + 0.3 * stN));
+  detail.REG = { score: attrs.REG, done, expected: 14, streak, adh, stN };
+  const overall = Math.round(ATTRS.reduce((a, k) => a + attrs[k], 0) / ATTRS.length);
+  const rank = CARD_RANKS.find(r => overall >= r.min);
+  const weakest = ATTRS.slice().sort((a, b) => attrs[a] - attrs[b] || a.localeCompare(b))[0];
+  const frac = overall + 1 - (ATTRS.reduce((a, k) => a + attrs[k], 0) / ATTRS.length);
+  const toNext = Math.max(0, Math.min(1, 1 - frac));
+  return {
+    overall, attrs, detail, rank: rank.name, bw, weakest,
+    nextNeed: Math.max(1, Math.ceil((overall + 1) * ATTRS.length - ATTRS.reduce((a, k) => a + attrs[k], 0))),
+    toNext: (overall >= 99) ? 1 : (ATTRS.reduce((a, k) => a + attrs[k], 0) / ATTRS.length) - overall,
+    starter: !(workouts || []).some(w => (w.ex || []).some(e => (e.sets || []).some(s => +s.r > 0)))
+  };
+}
+function defaultPseudo() {
+  const p = (S.profile.pseudo || '').trim();
+  if (p) return p.slice(0, 24);
+  const em = (typeof sbSession !== 'undefined' && sbSession?.user?.email) || '';
+  const base = (em.split('@')[0] || 'Killian').replace(/[^a-zA-Z0-9àâäéèêëïîôùûüçÀÂÄÉÈÊËÏÎÔÙÛÜÇ_-]/g, '');
+  return (base || 'Killian').slice(0, 24);
+}
+function friendCode() {
+  if (S.profile.friendCode && /^[A-Z0-9]{6,8}$/.test(S.profile.friendCode)) return S.profile.friendCode;
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c = '';
+  for (let i = 0; i < 6; i++) c += abc[Math.floor(Math.random() * abc.length)];
+  S.profile.friendCode = c;
+  return c;
+}
+function snapCardAlbum(card) {
+  const ym = todayKey().slice(0, 7);
+  S.cardAlbum = S.cardAlbum || [];
+  const i = S.cardAlbum.findIndex(x => x.ym === ym);
+  const row = { ym, at: Date.now(), overall: card.overall, attrs: { ...card.attrs }, rank: card.rank, bw: card.bw };
+  if (i < 0) S.cardAlbum.push(row);
+  else if (card.overall >= S.cardAlbum[i].overall) S.cardAlbum[i] = row;
+  S.cardAlbum.sort((a, b) => a.ym.localeCompare(b.ym));
+}
+function initialsOf(name) {
+  const p = String(name || 'K').trim().split(/\s+/);
+  return ((p[0][0] || 'K') + (p[1] ? p[1][0] : '')).toUpperCase();
+}
+async function cardAvatarUrl() {
+  const id = S.profile.cardPhotoId; if (!id) return '';
+  try {
+    const all = await idbAll('photos');
+    const p = all.find(x => x.id === id);
+    return p?.img || '';
+  } catch { return ''; }
+}
+function renderPlayerCard() {
+  const el = $('#playerCard'); if (!el) return;
+  const card = computeCard(), who = defaultPseudo(), av = initialsOf(who);
+  const pct = card.overall >= 99 ? 100 : Math.round(((ATTRS.reduce((a, k) => a + card.attrs[k], 0) / ATTRS.length) - card.overall) * 100);
+  el.innerHTML = `<h2><svg class="i" aria-hidden="true"><use href="#i-trend"/></svg> Carte coach</h2>
+    <div class="player"><div class="pcard" id="pcardViz">
+      <div class="pcard-top">
+        <div class="pcard-av" id="pcardAv">${av}</div>
+        <div class="pcard-id"><p class="who">${esc(who)}</p><p class="rank">${esc(card.rank)}</p></div>
+        <div class="pcard-ovr"><b>${card.overall}</b><small>/99</small></div>
+      </div>
+      <div class="pcard-attrs">${ATTRS.map(k => `<div class="at" data-attr="${k}"><b>${card.attrs[k]}</b><span>${k === 'EPA' ? 'ÉPA' : k}</span></div>`).join('')}</div>
+      <div class="pcard-next"><div class="bar" aria-hidden="true"><i style="width:${card.overall >= 99 ? 100 : Math.max(4, Math.min(100, Math.round((card.toNext) * 100)))}%"></i></div>
+        ${card.overall >= 99 ? 'Note maximale.' : `Prochain point de note : encore un peu. Le plus rentable : ${ATTR_LABEL[card.weakest].toLowerCase()} (${card.attrs[card.weakest]}).`}</div>
+    </div>
+    <div class="pcard-actions">
+      <button class="btn ghost small" id="cardDetail">Voir le détail</button>
+      <button class="btn small" id="cardShare">Partager ma carte</button>
+      <button class="btn ghost small" id="cardPhotoBtn">Photo de la carte</button>
+    </div>
+    <p class="hint" style="margin:0">La note et les attributs viennent de tes séances et de ton assiduité, pas d\u2019une IA. Formules dans « Voir le détail ».</p>
+    ${renderAlbumHtml()}</div>`;
+  cardAvatarUrl().then(src => { if (src && $('#pcardAv')) $('#pcardAv').innerHTML = `<img src="${src}" alt="">`; });
+}
+function renderAlbumHtml() {
+  const al = (S.cardAlbum || []).slice().reverse();
+  if (!al.length) return '';
+  return `<h3 style="margin:8px 0 0">Album</h3><div class="album">${al.map(x => `<div class="al"><b>${x.overall}</b><span>${esc(x.rank)}</span><span>${esc(x.ym.slice(5, 7))}/${x.ym.slice(2, 4)}</span></div>`).join('')}</div>`;
+}
+function cardDetailHtml(card) {
+  const line = k => {
+    const d = card.detail[k];
+    if (k === 'REG') return `<p><b>RÉG ${d.score}</b> — ${d.done} séance${d.done > 1 ? 's' : ''} sur 14 prévues en 4 semaines (tous les 2 jours), série en cours : ${d.streak}. Formule : 40 + 59 × (70 % d\u2019assiduité + 30 % de la série, chacune plafonnée à 14).</p>`;
+    if (d.empty) return `<p><b>${k === 'EPA' ? 'ÉPA' : k} 40</b> — pas encore de série pour ce groupe (note de départ).</p>`;
+    const mode = d.def.mode === 'db' ? '2 × charge (les deux haltères)' : d.def.mode === 'bw' ? 'poids du corps + charge ajoutée' : 'charge de la barre';
+    return `<p><b>${k === 'EPA' ? 'ÉPA' : k} ${d.score}</b> — meilleur essai : ${esc(d.ex)}, 1RM estimé ${nb(r1(d.rm))} kg (${mode}) soit ${nb(r2(d.ratio))} × le poids de corps (${nb(r1(card.bw))} kg). Échelle débutant ${nb(d.def.beg)} → élite ${nb(d.def.elite)}, ramenée de 40 à 99. Formule d\u2019Epley : charge × (1 + reps / 30).</p>`;
+  };
+  return `<h3>Détail de la carte</h3>
+    <p class="hint">Note globale = moyenne des 6 attributs, arrondie. Poids de corps utilisé : dernière pesée, ou ${nb(S.profile.startW)} kg à défaut.</p>
+    ${ATTRS.map(line).join('')}
+    <p class="hint">PEC : développé couché haltères, dips. DOS : rowing, tractions. JAM : soulevé de terre, squat bulgare, hip thrust. ÉPA : développé militaire. BRAS : curl, barre au front. RÉG : assiduité sur 4 semaines.</p>`;
+}
+const r2 = n => Math.round((n || 0) * 100) / 100;
+async function shareCard() {
+  const card = computeCard(), who = defaultPseudo(), avSrc = await cardAvatarUrl();
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d'), bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#12141a'); bg.addColorStop(.55, '#172016'); bg.addColorStop(1, '#0c140f');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(48,209,88,.12)'; ctx.beginPath(); ctx.arc(900, 120, 280, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f5f5f7'; ctx.font = '700 36px system-ui,sans-serif'; ctx.fillText('COACH KILLIAN', 80, 90);
+  ctx.font = '800 28px system-ui,sans-serif'; ctx.fillStyle = '#30d158'; ctx.fillText(card.rank.toUpperCase(), 80, 140);
+  ctx.fillStyle = '#f5f5f7'; ctx.font = '800 64px system-ui,sans-serif'; ctx.fillText(who, 80, 230);
+  ctx.textAlign = 'right'; ctx.font = '800 200px system-ui,sans-serif'; ctx.fillText(String(card.overall), W - 80, 280);
+  ctx.font = '700 32px system-ui,sans-serif'; ctx.fillStyle = '#a1a1aa'; ctx.fillText('/99', W - 80, 330);
+  ctx.textAlign = 'left';
+  const box = async () => {
+    if (avSrc) {
+      try {
+        const img = new Image(); img.crossOrigin = 'anonymous';
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = avSrc; });
+        ctx.save(); roundRect(ctx, 80, 260, 140, 140, 28); ctx.clip(); ctx.drawImage(img, 80, 260, 140, 140); ctx.restore();
+        return;
+      } catch { }
+    }
+    ctx.fillStyle = 'rgba(48,209,88,.25)'; roundRect(ctx, 80, 260, 140, 140, 28); ctx.fill();
+    ctx.fillStyle = '#30d158'; ctx.font = '800 56px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(initialsOf(who), 150, 350); ctx.textAlign = 'left';
+  };
+  await box();
+  ATTRS.forEach((k, i) => {
+    const x = 80 + (i % 3) * 320, y = 480 + Math.floor(i / 3) * 240;
+    ctx.fillStyle = 'rgba(255,255,255,.06)'; roundRect(ctx, x, y, 300, 210, 28); ctx.fill();
+    ctx.fillStyle = '#f5f5f7'; ctx.font = '800 96px system-ui,sans-serif'; ctx.fillText(String(card.attrs[k]), x + 28, y + 120);
+    ctx.fillStyle = '#a1a1aa'; ctx.font = '700 28px system-ui,sans-serif'; ctx.fillText(k === 'EPA' ? 'ÉPA' : k, x + 28, y + 170);
+  });
+  ctx.fillStyle = '#a1a1aa'; ctx.font = '600 24px system-ui,sans-serif';
+  ctx.fillText('Le plus rentable : ' + ATTR_LABEL[card.weakest].toLowerCase() + ' (' + card.attrs[card.weakest] + ')', 80, H - 80);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  const file = new File([blob], `carte-coach-${who.replace(/\s+/g, '-').toLowerCase()}.png`, { type: 'image/png' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Ma carte coach' }); return 'share'; }
+  } catch (e) { if (e?.name === 'AbortError') return 'abort'; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return 'download';
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function compareComment(me, them, theirName) {
+  const gaps = ATTRS.map(k => ({ k, d: me.attrs[k] - them.attrs[k] }));
+  const won = gaps.filter(g => g.d > 0).length, lost = gaps.filter(g => g.d < 0).length, draw = 6 - won - lost;
+  const top = gaps.slice().sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || a.k.localeCompare(b.k))[0];
+  let line;
+  if (!top || Math.abs(top.d) < 3) line = `Match serré avec ${theirName} : vous êtes au coude à coude.`;
+  else if (top.d > 0) line = `Tes ${ATTR_LABEL[top.k].toLowerCase()} font la différence : +${top.d} face à ${theirName}.`;
+  else line = `${theirName} mène sur ${ATTR_LABEL[top.k].toLowerCase()} (${them.attrs[top.k]} contre ${me.attrs[top.k]}) : un cycle dessus et tu reviens.`;
+  return { line, won, lost, draw, top };
+}
+
+let friendsCache = { list: [], pendingIn: [], pendingOut: [], err: null, busy: false };
+function friendsTableMsg(err) {
+  const info = syncErrInfo(err);
+  if (info?.kind === 'table' || /PGRST205|profiles|friendships|schema cache/i.test(err?.message || '')) {
+    return 'Les tables « amis » ne sont pas encore créées dans Supabase. Ouvre le projet → SQL Editor, colle le contenu de supabase/friends.sql et clique sur Run.';
+  }
+  return (info && (info.text || info.msg)) || err?.message || 'Erreur de connexion.';
+}
+async function publishCard(force) {
+  if (!sbSession) return null;
+  const sb = await getSB().catch(() => null); if (!sb) return null;
+  const card = computeCard();
+  const who = defaultPseudo();
+  if (!S.profile.pseudo) S.profile.pseudo = who;
+  friendCode();
+  const last = lastWorkout(), lastSess = last ? {
+    name: 'Séance ' + last.type, date: last.date,
+    duration: last.sec ? Math.round(last.sec / 60) : null,
+    sets: last.ex.reduce((a, e) => a + e.sets.filter(s => s.r).length, 0),
+    volume: r2(last.ex.reduce((a, e) => a + e.sets.reduce((b, s) => b + (+s.w || 0) * (+s.r || 0), 0), 0) / 1000)
+  } : null;
+  const row = { user_id: sbSession.user.id, pseudo: S.profile.pseudo, friend_code: S.profile.friendCode, card, last_session: lastSess };
+  const r = await sb.from('profiles').upsert(row, { onConflict: 'user_id' }).select('user_id');
+  if (r.error) {
+    if (r.error.code === '23505' && /friend_code|friend/i.test(r.error.message || '')) {
+      S.profile.friendCode = ''; friendCode();
+      return publishCard(true);
+    }
+    if (r.error.code === '23505' && /pseudo/i.test(r.error.message || '')) {
+      S.profile.pseudo = (who.slice(0, 20) + Math.floor(10 + Math.random() * 89));
+      return publishCard(true);
+    }
+    friendsCache.err = r.error;
+    if (force) toast(friendsTableMsg(r.error));
+    return r;
+  }
+  friendsCache.err = null;
+  save();
+  return r;
+}
+async function loadFriends() {
+  if (!sbSession) { friendsCache = { list: [], pendingIn: [], pendingOut: [], err: null, busy: false }; return friendsCache; }
+  const sb = await getSB().catch(() => null); if (!sb) return friendsCache;
+  friendsCache.busy = true;
+  const uid = sbSession.user.id;
+  const [fr, me] = await Promise.all([
+    sb.from('friendships').select('user_id,friend_id,status,created_at'),
+    sb.from('profiles').select('user_id,pseudo,friend_code,card,last_session,updated_at').eq('user_id', uid)
+  ]);
+  if (fr.error) { friendsCache.err = fr.error; friendsCache.busy = false; return friendsCache; }
+  const rows = fr.data || [];
+  const acceptedIds = rows.filter(x => x.status === 'accepted' && x.user_id === uid).map(x => x.friend_id);
+  const pendingIn = rows.filter(x => x.status === 'pending' && x.friend_id === uid);
+  const pendingOut = rows.filter(x => x.status === 'pending' && x.user_id === uid);
+  let list = [];
+  if (acceptedIds.length) {
+    const p = await sb.from('profiles').select('user_id,pseudo,friend_code,card,last_session,updated_at').in('user_id', acceptedIds);
+    if (p.error) { friendsCache.err = p.error; friendsCache.busy = false; return friendsCache; }
+    list = p.data || [];
+  }
+  const lookupIds = [...pendingIn.map(x => x.user_id), ...pendingOut.map(x => x.friend_id)].filter(id => !acceptedIds.includes(id));
+  // pending people: we may not be able to read their profile (RLS). Keep ids only.
+  friendsCache = { list, pendingIn, pendingOut, err: null, busy: false, me: (me.data && (Array.isArray(me.data) ? me.data[0] : me.data)) || null };
+  return friendsCache;
+}
+function renderFriends() {
+  const el = $('#friendsCard'); if (!el) return;
+  if (!sbSession) {
+    el.innerHTML = `<h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg> Amis</h2>
+      <p class="hint">Connecte-toi dans Réglages → Compte & synchro pour publier ta carte et ajouter des amis.</p>
+      <button class="btn ghost block" data-goto="settings">Ouvrir le compte</button>`;
+    return;
+  }
+  const err = friendsCache.err ? friendsTableMsg(friendsCache.err) : '';
+  const code = friendCode();
+  const list = friendsCache.list || [];
+  const pin = friendsCache.pendingIn || [], pout = friendsCache.pendingOut || [];
+  el.innerHTML = `<h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg> Amis</h2>
+    ${err ? `<p class="sync-status" data-state="error">${esc(err)}</p>` : ''}
+    <p class="hint">Ton code ami (à partager) :</p>
+    <div class="friend-code" id="friendCode">${esc(code)}</div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost grow" id="copyFriendCode">Copier le code</button></div>
+    <form class="row" id="addFriendForm" style="margin-top:10px">
+      <input type="text" id="addFriendCode" aria-label="Code ami" placeholder="Code de l'ami" autocomplete="off" maxlength="8" style="text-transform:uppercase">
+      <button class="btn" type="submit">Ajouter</button>
+    </form>
+    ${pin.length ? `<h3>Demandes reçues</h3><div id="pendIn">${pin.map(p => `<div class="friend-row"><div class="e-main"><div class="e-name">Demande en attente</div><div class="e-sub">${esc(p.user_id.slice(0, 8))}…</div></div>
+      <button class="btn small" data-faccept="${p.user_id}">Accepter</button><button class="btn ghost small" data-freject="${p.user_id}">Refuser</button></div>`).join('')}</div>` : ''}
+    ${pout.length ? `<h3>Demandes envoyées</h3><p class="hint">${pout.length} en attente.</p>` : ''}
+    <h3>Tes amis</h3>
+    ${list.length ? `<div id="friendFeed">${list.map(f => `<div class="friend-row">
+      <div class="e-main"><div class="e-name">${esc(f.pseudo)}</div>
+        <div class="e-sub">${f.card ? `Note ${f.card.overall} · ${esc(f.card.rank || '')}` : 'Carte en attente'}${f.last_session ? ` · ${esc(f.last_session.name)} ${f.last_session.date}` : ''}</div></div>
+      <button class="btn small" data-compare="${f.user_id}">Comparer</button></div>`).join('')}</div>` : '<p class="hint">Pas encore d\u2019ami. Envoie ton code ou saisis le sien.</p>'}
+    <button class="btn ghost small" id="refreshFriends">Actualiser</button>`;
+}
+async function addFriendByCode(code) {
+  const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (c.length < 6) return toast('Code trop court');
+  if (c === friendCode()) return toast('C\u2019est ton propre code');
+  const sb = await getSB();
+  const r = await sb.rpc('request_friendship', { p_code: c });
+  if (r.error) { friendsCache.err = r.error; renderFriends(); return toast(friendsTableMsg(r.error)); }
+  const d = r.data || {};
+  if (d.error === 'unknown_code') return toast('Aucun compte avec ce code');
+  if (d.error === 'self') return toast('C\u2019est ton propre code');
+  if (d.accepted) toast(`Vous êtes maintenant amis${d.pseudo ? ' avec ' + d.pseudo : ''}`);
+  else if (d.already) toast(`Déjà ami${d.pseudo ? ' avec ' + d.pseudo : ''}`);
+  else toast(`Demande envoyée${d.pseudo ? ' à ' + d.pseudo : ''}`);
+  await loadFriends(); renderFriends();
+}
+async function respondFriend(id, accept) {
+  const sb = await getSB();
+  const r = await sb.rpc('respond_friendship', { p_from: id, p_accept: accept });
+  if (r.error) return toast(friendsTableMsg(r.error));
+  await loadFriends(); renderFriends();
+  toast(accept ? 'Ami accepté' : 'Demande refusée');
+}
+function openCompare(fid) {
+  const f = (friendsCache.list || []).find(x => x.user_id === fid);
+  if (!f || !f.card) return toast('Carte de l\u2019ami indisponible');
+  const me = computeCard(), them = f.card.attrs ? f.card : { attrs: f.card, overall: f.card.overall };
+  if (!them.attrs) return toast('Carte incomplète');
+  const cmp = compareComment(me, them, f.pseudo);
+  const bar = k => {
+    const a = me.attrs[k], b = them.attrs[k], sum = a + b || 1;
+    return `<div class="cmp-bar"><span>${k === 'EPA' ? 'ÉPA' : k}</span><div class="track"><i class="me" style="width:${(a / sum) * 100}%"></i><i class="him" style="width:${(b / sum) * 100}%"></i></div><span>${a}–${b}</span></div>`;
+  };
+  openSheet(`<h3>Toi vs ${esc(f.pseudo)}</h3>
+    <div class="cmp">
+      <div class="cmp-cards">
+        <div class="pcard"><div class="pcard-id"><p class="who">Toi</p><p class="rank">${esc(me.rank)}</p></div><div class="pcard-ovr"><b>${me.overall}</b><small>/99</small></div></div>
+        <div class="pcard"><div class="pcard-id"><p class="who">${esc(f.pseudo)}</p><p class="rank">${esc(them.rank || '')}</p></div><div class="pcard-ovr"><b>${them.overall}</b><small>/99</small></div></div>
+      </div>
+      ${ATTRS.map(bar).join('')}
+      <p><b>${cmp.won} attribut${cmp.won > 1 ? 's' : ''} à ton avantage</b> · ${cmp.lost} pour ${esc(f.pseudo)} · ${cmp.draw} égalité${cmp.draw > 1 ? 's' : ''}.</p>
+      <p class="th-coach">${esc(cmp.line)}</p>
+    </div>`);
+}
+async function pickCardPhoto() {
+  let all = [];
+  try { all = (await idbAll('photos')).filter(p => p.pose === 'face'); } catch { }
+  if (!all.length) return toast('Ajoute d\u2019abord une photo de face dans Progrès → Photos physique.');
+  all.sort((a, b) => (b.date + b.t).localeCompare(a.date + a.t));
+  openSheet(`<h3>Photo de la carte</h3><p class="hint">Elle reste sur cet appareil (elle n\u2019est pas envoyée à tes amis).</p>
+    <div class="phy-pick">${all.map(p => `<button class="ex-ph" data-cardphoto="${p.id}"><img src="${p.img}" alt=""></button>`).join('')}</div>
+    ${S.profile.cardPhotoId ? '<button class="btn ghost block" id="cardPhotoClear">Retirer la photo</button>' : ''}`);
+}
+
+function lastSessionSummary(w) {
+  if (!w) return null;
+  return { name: 'Séance ' + w.type, date: w.date, duration: w.sec ? Math.round(w.sec / 60) : null, sets: w.ex.reduce((a, e) => a + e.sets.filter(s => s.r).length, 0), volume: r2(w.ex.reduce((a, e) => a + e.sets.reduce((b, s) => b + (+s.w || 0) * (+s.r || 0), 0), 0) / 1000) };
+}
 function renderTrain() {
   if (!S.draft) { S.draft = newDraft(suggestedType()); save(); }
   const d = S.draft, def = WORKOUTS[d.type], sug = suggestedType(), lw = lastWorkout();
@@ -1900,6 +2453,7 @@ function renderTrain() {
     const total = warmupSeconds() + sessionSeconds(d.type), left = warmLeft + sessionSeconds(d.type, d, true);
     let el = $('#sessionDur'); if (!el) { el = document.createElement('p'); el.id = 'sessionDur'; el.className = 'sess-dur'; $('#sessionHint').after(el); }
     el.innerHTML = `<span><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg> Durée estimée : <b>≈ ${hmin(total)}</b> avec l\u2019échauffement</span>${left < total ? `<span class="muted">reste ≈ ${hmin(left)}</span>` : ''}`; }
+  renderSessOverview(); renderTrainHome($('#trainHomeSess') || null);
   $('#sessionExercises').innerHTML = d.ex.map((ex, i) => {
     const meta = def[i] || { target: '' }, lp = lastPerf(ex.name), exB = exByName(ex.name);
     return `<div class="ex" data-ex="${i}">
@@ -1908,9 +2462,11 @@ function renderTrain() {
       <p class="ex-mus">${exMuscleLine(exB)}</p>
       <details class="ex-tech"><summary>Technique</summary><ol class="steps">${exB.tech.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : ''}
       <div class="ex-last">${lp ? `Dernière fois (${dateLabel(lp.date).toLowerCase()}) : ${lp.sets.map(setTxt).join(' · ')}` : 'Pas encore de perf enregistrée'}${(rec => rec ? ` · <span class="pr-mini">🏆 ${rec.rm > 0 ? nb(r1(rec.rm)) + ' kg (1RM est.)' : rec.reps + ' reps'}</span>` : '')(exRecord(ex.name))}</div>
+      <div class="set-head"><span>Série</span><span>Préc.</span><span>kg</span><span></span><span>reps</span><span>✓</span></div>
       ${ex.sets.map((s, j) => {
         const ph = lp && lp.sets[j] ? lp.sets[j] : null;
         return `<div class="set" data-set="${j}"><span class="n">S${j + 1}</span>
+          <span class="prec">${ph ? esc(setTxt(ph)) : '—'}</span>
           <input type="number" inputmode="decimal" step="0.5" data-f="w" value="${s.w}" placeholder="${ph && ph.w ? ph.w : (/^(Dips|Tractions)/.test(ex.name) ? '+kg' : 'kg')}" aria-label="Charge série ${j + 1}">
           <span class="x">×</span>
           <input type="number" inputmode="numeric" data-f="r" value="${s.r}" placeholder="${ph ? ph.r : 'reps'}" aria-label="Répétitions série ${j + 1}">
@@ -1926,15 +2482,21 @@ function renderTrain() {
       <button class="del" data-delw="${w.id}" aria-label="Supprimer">✕</button></li>`;
   }).join('') : '<li class="empty">Aucune séance enregistrée.</li>';
   renderWarmup();
+  if (!$('#trainHomeSess')) { const h = document.createElement('div'); h.id = 'trainHomeSess'; h.className = 'card train-home'; const card = $('#sessionTitle')?.closest('.card'); if (card) card.parentNode.insertBefore(h, card); }
+  renderTrainHome($('#trainHomeSess'));
+  renderSessSticky(); tickSessChrono();
 }
 function finishSession() {
   const d = S.draft;
   const ex = d.ex.map(e => ({ name: e.name, sets: e.sets.filter(s => s.r !== '' && s.r != null).map(s => ({ w: s.w === '' ? '' : +s.w, r: +s.r })) }));
   if (!ex.some(e => e.sets.length) && !confirm('Aucune série remplie. Marquer quand même la séance comme faite ?')) return;
   const pr = detectPRs(ex);
-  S.workouts.push({ id: uid(), date: curDate, t: new Date().toTimeString().slice(0, 8), type: d.type, ex, ...(pr.length ? { pr } : {}) });
+  const sec = d.t0 ? Math.max(1, Math.round((Date.now() - d.t0) / 1000)) : 0;
+  S.workouts.push({ id: uid(), date: curDate, t: new Date().toTimeString().slice(0, 8), type: d.type, ex, ...(pr.length ? { pr } : {}), ...(sec ? { sec } : {}) });
   S.draft = newDraft(d.type === 'A' ? 'B' : 'A'); S.rest = null;
-  save(); renderTrain(); renderRest();
+  snapCardAlbum(computeCard());
+  save(); renderTrain(); renderRest(); renderToday(); renderPlayerCard();
+  publishCard().catch(() => {});
   toast(pr.length ? `🏆 Record${pr.length > 1 ? 's' : ''} : ${pr.join(', ')} ! Séance ${d.type} enregistrée` : `💪 Séance ${d.type} enregistrée ! Prochaine : ${S.draft.type}`);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1971,7 +2533,7 @@ function renderProgress() {
     <div class="stat"><b>${r0(avg('p'))} g</b><span>protéines / jour (moy.)</span></div>
     <div class="stat"><b>${wd.length}/7</b><span>jours remplis</span></div>
     <div class="stat"><b>${S.workouts.filter(w => w.date >= addDays(todayKey(), -6)).length}</b><span>séances (7 j)</span></div>`;
-  renderReview(); renderExChart(); renderPhysique();
+  renderReview(); renderExChart(); renderPhysique(); renderPlayerCard(); renderFriends();
 }
 
 /* ---------- Réglages ---------- */
@@ -2037,8 +2599,11 @@ function stopRest() { S.rest = null; save(); renderRest(); }
 function renderRest() {
   const bar = $('#restBar'), R = S.rest;
   clearInterval(restTick); restTick = null;
-  if (!R) { bar.hidden = true; document.body.classList.remove('resting'); return; }
+  if (!R) { bar.hidden = true; document.body.classList.remove('resting', 'rest-mini'); bar.classList.remove('is-mini'); return; }
   bar.hidden = false; document.body.classList.add('resting');
+  const onTrain = $('#view-train')?.classList.contains('active');
+  if (R.mini || !onTrain) { bar.classList.add('is-mini'); document.body.classList.add('rest-mini'); }
+  else { bar.classList.remove('is-mini'); document.body.classList.remove('rest-mini'); }
   const tick = () => {
     const left = Math.ceil((R.end - Date.now()) / 1000);
     if (left <= 0) return finishRest(R);
@@ -2523,7 +3088,7 @@ const SB_JS = 'vendor/supabase/supabase.js';
 const SB_TABLE = 'user_data';
 const SITE_URL = 'https://gerskill.github.io/coach-killian/';
 const SYNC_KEY = 'coachKillian.sync', AUTH_KEY = 'coachKillian.auth';
-const SYNC_COLL = { workouts: 'id', weights: 'date', favs: 'id', myRecipes: 'id' };
+const SYNC_COLL = { workouts: 'id', weights: 'date', favs: 'id', myRecipes: 'id', cardAlbum: 'ym' };
 const SYNC_EVERY = 3 * 60000;
 const isCollKey = k => k.startsWith('log:') || k in SYNC_COLL;
 const collId = k => (k.startsWith('log:') ? 'id' : SYNC_COLL[k]);
@@ -2548,7 +3113,7 @@ function localDocs() {
     draft: S.draft || null,
     courses: C,
     frigo: { type: FR.type, extra: FR.extra, ings: FR.ings, remark: FR.remark, res: FR.res, saved: FR.saved },
-    workouts: S.workouts || [], weights: S.weights || [], favs: S.favs || [], myRecipes: S.myRecipes || []
+    workouts: S.workouts || [], weights: S.weights || [], favs: S.favs || [], myRecipes: S.myRecipes || [], cardAlbum: S.cardAlbum || []
   };
   for (const [k, l] of Object.entries(S.log)) if (Array.isArray(l) && l.length) d['log:' + k] = l;
   return d;
@@ -2559,6 +3124,7 @@ function sortColl(k, items) {
   if (k.startsWith('log:')) a.sort((x, y) => (x.t || 0) - (y.t || 0));
   else if (k === 'workouts') a.sort((x, y) => (x.date + (x.t || '')).localeCompare(y.date + (y.t || '')));
   else if (k === 'weights') a.sort((x, y) => x.date.localeCompare(y.date));
+  else if (k === 'cardAlbum') a.sort((x, y) => (x.ym || '').localeCompare(y.ym || ''));
   return a;
 }
 function applyDoc(k, v) {
@@ -2875,6 +3441,7 @@ async function doLogout() {
 async function onSignedIn(session) {
   sbSession = session; renderAccount(); startSyncTimers();
   await syncNow();
+  try { await publishCard(); await loadFriends(); renderFriends(); renderPlayerCard(); } catch (e) { console.warn('friends', e); }
 }
 function renderAccount() {
   if (!$('#syncCard')) return;
@@ -2961,7 +3528,8 @@ function show(view) {
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
   $('#datenav').style.visibility = (view === 'today' || view === 'add' || view === 'train' || (view === 'recipes' && recipeMode !== 'courses')) ? 'visible' : 'hidden';
   if (view === 'train') renderTrain();
-  if (view === 'progress') renderProgress();
+  if (view === 'progress') { renderProgress(); if (sbSession) loadFriends().then(() => { renderFriends(); renderPlayerCard(); }); }
+  renderSessSticky(); renderRest();
   if (view === 'settings') renderSettings();
   if (view === 'add') renderPresets();
   if (view === 'recipes') { if (recipeMode === 'courses') renderShop(); else if (recipeMode === 'frigo') renderFrigo(); else renderRecipes(); }
@@ -2973,6 +3541,26 @@ function renderAll() { renderRest(); renderToday(); renderPresets(); renderBase(
 /* ---------- Événements ---------- */
 function bind() {
   $$('.tab').forEach(t => t.onclick = () => show(t.dataset.view));
+  document.addEventListener('click', e => {
+    const alt = e.target.closest('[data-othersess]');
+    if (alt) { const t = alt.dataset.othersess; startSession(t); return; }
+    if (e.target.closest('#startSession')) { startSession(); return; }
+    if (e.target.closest('#cancelSession')) { cancelSession(); return; }
+    if (e.target.closest('#cardDetail')) { openSheet(cardDetailHtml(computeCard())); return; }
+    if (e.target.closest('#cardShare')) { shareCard().then(h => { if (h && h !== 'abort') toast(h === 'share' ? 'Carte prête à envoyer' : 'Carte enregistrée'); }).catch(err => toast(String(err.message || err))); return; }
+    if (e.target.closest('#cardPhotoBtn')) { pickCardPhoto(); return; }
+    const ph = e.target.closest('[data-cardphoto]');
+    if (ph) { S.profile.cardPhotoId = ph.dataset.cardphoto; save(); closeSheet(); renderPlayerCard(); toast('Photo ajoutée à la carte (reste sur cet appareil)'); return; }
+    if (e.target.closest('#cardPhotoClear')) { delete S.profile.cardPhotoId; save(); closeSheet(); renderPlayerCard(); return; }
+    if (e.target.closest('#copyFriendCode')) { const c = friendCode(); navigator.clipboard?.writeText(c).then(() => toast('Code copié')).catch(() => toast(c)); return; }
+    if (e.target.closest('#refreshFriends')) { loadFriends().then(async () => { await publishCard(); renderFriends(); }); return; }
+    const acc = e.target.closest('[data-faccept]'); if (acc) { respondFriend(acc.dataset.faccept, true); return; }
+    const rej = e.target.closest('[data-freject]'); if (rej) { respondFriend(rej.dataset.freject, false); return; }
+    const cmp = e.target.closest('[data-compare]'); if (cmp) { openCompare(cmp.dataset.compare); return; }
+  });
+  document.addEventListener('submit', e => {
+    if (e.target.id === 'addFriendForm') { e.preventDefault(); addFriendByCode($('#addFriendCode')?.value); }
+  });
   document.addEventListener('click', e => {
     const go = e.target.closest('[data-goto]'); if (go) show(go.dataset.goto);
     if (e.target.closest('[data-close]')) closeSheet();
@@ -3060,7 +3648,9 @@ function bind() {
     // un tap sur ✓ reprend la perf précédente si les champs sont vides
     const row = ok.closest('.set'), wI = row.querySelector('[data-f=w]'), rI = row.querySelector('[data-f=r]');
     if (!s.ok && s.r === '' && rI.placeholder && rI.placeholder !== 'reps') { s.r = rI.placeholder; rI.value = s.r; if (s.w === '' && !/kg/.test(wI.placeholder)) { s.w = wI.placeholder; wI.value = s.w; } }
-    s.ok = !s.ok; ok.classList.toggle('on', s.ok); save();
+    s.ok = !s.ok; ok.classList.toggle('on', s.ok);
+    if (s.ok && S.draft && !S.draft.t0) { S.draft.t0 = Date.now(); renderSessSticky(); tickSessChrono(); }
+    save();
     if (s.ok) { // série validée → minuteur de repos (sauf après la toute dernière série)
       const last = i === S.draft.ex.length - 1 && S.draft.ex[i].sets.every(x => x.ok);
       if (!last) startRest(restFor(S.draft.ex[i].name), `Repos · ${S.draft.ex[i].name}`);
@@ -3070,6 +3660,12 @@ function bind() {
   $('#restMinus').onclick = () => adjustRest(-15);
   $('#restPlus').onclick = () => adjustRest(15);
   $('#restStop').onclick = stopRest;
+  $('#restMin').onclick = () => { if (!S.rest) return; S.rest.mini = !S.rest.mini; save(); renderRest(); };
+  $('#restBar').addEventListener('click', e => {
+    if (!S.rest?.mini) return;
+    if (e.target.closest('#restStop, #restMinus, #restPlus, #restMin')) return;
+    S.rest.mini = false; save(); renderRest();
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderRest(); if (curDate !== todayKey() && $('#view-today').classList.contains('active')) renderToday(); } });
   $('#warmup').addEventListener('click', e => {
     const b = e.target.closest('[data-warm]'); if (!b) return;
@@ -3161,4 +3757,4 @@ else dailySnapshot();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW', e)));
 }
-window.CoachKillian = { analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill }; // pour le débogage / les tests
+window.CoachKillian = { analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill, sessionStreak, nextPlanned, weekStatus, coachLine, computeCard, compareComment, cardDetailHtml, shareCard, startSession, cancelSession, friendCode, publishCard, loadFriends, get friends() { return friendsCache; } }; // pour le débogage / les tests
