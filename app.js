@@ -2187,34 +2187,118 @@ async function cardAvatarUrl() {
     return p?.img || '';
   } catch { return ''; }
 }
+
+function cardTier(overall) {
+  if (overall >= 90) return 'if';
+  if (overall >= 75) return 'gold';
+  if (overall >= 65) return 'silver';
+  return 'bronze';
+}
+function cardTierLabel(t) { return { bronze: 'Bronze', silver: 'Argent', gold: 'Or', if: 'Légende' }[t] || t; }
+function attrShort(k) { return k === 'EPA' ? 'ÉPA' : k === 'BRAS' ? 'BRA' : k === 'REG' ? 'RÉG' : k; }
+function cardPos(card) {
+  const a = card?.attrs || {};
+  const vals = ATTRS.map(k => a[k] ?? 40);
+  if (card?.starter || vals.every(v => v === vals[0])) return 'MUS';
+  const best = ATTRS.slice().sort((x, y) => (a[y] ?? 0) - (a[x] ?? 0) || x.localeCompare(y))[0];
+  return attrShort(best);
+}
+function athleteSilhouette() {
+  return `<svg class="fut-sil" viewBox="0 0 200 280" aria-hidden="true" fill="currentColor">
+    <g opacity=".92">
+      <circle cx="100" cy="36" r="20"/>
+      <path d="M88 56 L112 56 L116 74 L154 92 L162 132 L144 138 L136 108 L126 104 L130 172 L148 248 L122 254 L114 186 L100 176 L86 186 L78 254 L52 248 L70 172 L74 104 L64 108 L56 138 L38 132 L46 92 L84 74 Z"/>
+    </g>
+  </svg>`;
+}
+function futShieldD(x, y, w, h) {
+  const X = v => x + v * w, Y = v => y + v * h;
+  return { move: [X(.5), Y(0)],
+    path(ctx) {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(.055));
+      ctx.bezierCurveTo(X(0), Y(.022), X(.022), Y(.004), X(.07), Y(.001));
+      ctx.lineTo(X(.93), Y(.001));
+      ctx.bezierCurveTo(X(.978), Y(.004), X(1), Y(.022), X(1), Y(.055));
+      ctx.lineTo(X(1), Y(.76));
+      ctx.bezierCurveTo(X(1), Y(.86), X(.58), Y(.93), X(.5), Y(1));
+      ctx.bezierCurveTo(X(.42), Y(.93), X(0), Y(.86), X(0), Y(.76));
+      ctx.closePath();
+    } };
+}
+const FUT_STAT_L = ['PEC', 'DOS', 'JAM'], FUT_STAT_R = ['EPA', 'BRAS', 'REG'];
+function futCardHtml(card, who, opts = {}) {
+  const tier = cardTier(card.overall), pos = cardPos(card), size = opts.size || 'full';
+  const photo = opts.photo || '';
+  const cls = 'fut-wrap' + (size !== 'full' ? ' fut-' + size : '') + (opts.reveal ? ' reveal' : '');
+  const player = photo
+    ? `<img src="${photo}" alt="">`
+    : athleteSilhouette();
+  const row = k => `<div class="row" data-attr="${k}"><b>${card.attrs?.[k] ?? '—'}</b><span>${attrShort(k)}</span></div>`;
+  return `<div class="${cls}" data-tier="${tier}"${opts.id ? ` id="${esc(opts.id)}"` : ''}>
+    <article class="fut-card" data-tier="${tier}" aria-label="Carte ${esc(who)}, ${card.overall}, ${esc(card.rank || '')}">
+      <div class="fut-sheen" aria-hidden="true"></div>
+      <div class="fut-face">
+        <div class="fut-top">
+          <div class="fut-rating">
+            <b class="fut-ovr">${card.overall}</b>
+            <span class="fut-pos">${esc(pos)}</span>
+            <span class="fut-flag" aria-hidden="true">🇫🇷</span>
+            <span class="fut-rank">${esc((card.rank || '').toUpperCase())}</span>
+          </div>
+          <div class="fut-player">${player}</div>
+        </div>
+        <div class="fut-name">${esc(String(who || '').toUpperCase())}</div>
+        <div class="fut-stats">
+          <div class="col">${FUT_STAT_L.map(row).join('')}</div>
+          <div class="rule" aria-hidden="true"></div>
+          <div class="col">${FUT_STAT_R.map(row).join('')}</div>
+        </div>
+      </div>
+    </article>
+  </div>`;
+}
+function maybeCardReveal(card) {
+  let prev = 0;
+  try { prev = +localStorage.getItem('coachKillian.cardOvr') || 0; } catch { }
+  try { localStorage.setItem('coachKillian.cardOvr', String(card.overall)); } catch { }
+  if (!(prev > 0 && card.overall > prev)) return false;
+  const a = cardTier(prev), b = cardTier(card.overall);
+  const up = a !== b ? ` Passage en ${cardTierLabel(b).toLowerCase()} !` : '';
+  toast(`⚡ Note ${prev} \u2192 ${card.overall}.${up}`);
+  return true;
+}
+
 function renderPlayerCard() {
   const el = $('#playerCard'); if (!el) return;
-  const card = computeCard(), who = defaultPseudo(), av = initialsOf(who);
-  const pct = card.overall >= 99 ? 100 : Math.round(((ATTRS.reduce((a, k) => a + card.attrs[k], 0) / ATTRS.length) - card.overall) * 100);
+  const card = computeCard(), who = defaultPseudo();
+  const reveal = maybeCardReveal(card);
+  const nextTxt = card.overall >= 99 ? 'Note maximale.' : `Prochain point de note : encore un peu. Le plus rentable : ${ATTR_LABEL[card.weakest].toLowerCase()} (${card.attrs[card.weakest]}).`;
   el.innerHTML = `<h2><svg class="i" aria-hidden="true"><use href="#i-trend"/></svg> Carte coach</h2>
-    <div class="player"><div class="pcard" id="pcardViz">
-      <div class="pcard-top">
-        <div class="pcard-av" id="pcardAv">${av}</div>
-        <div class="pcard-id"><p class="who">${esc(who)}</p><p class="rank">${esc(card.rank)}</p></div>
-        <div class="pcard-ovr"><b>${card.overall}</b><small>/99</small></div>
-      </div>
-      <div class="pcard-attrs">${ATTRS.map(k => `<div class="at" data-attr="${k}"><b>${card.attrs[k]}</b><span>${k === 'EPA' ? 'ÉPA' : k}</span></div>`).join('')}</div>
+    <div class="player" id="pcardViz">
+      ${futCardHtml(card, who, { id: 'futMain', reveal })}
       <div class="pcard-next"><div class="bar" aria-hidden="true"><i style="width:${card.overall >= 99 ? 100 : Math.max(4, Math.min(100, Math.round((card.toNext) * 100)))}%"></i></div>
-        ${card.overall >= 99 ? 'Note maximale.' : `Prochain point de note : encore un peu. Le plus rentable : ${ATTR_LABEL[card.weakest].toLowerCase()} (${card.attrs[card.weakest]}).`}</div>
+        ${nextTxt}</div>
     </div>
     <div class="pcard-actions">
       <button class="btn ghost small" id="cardDetail">Voir le détail</button>
       <button class="btn small" id="cardShare">Partager ma carte</button>
       <button class="btn ghost small" id="cardPhotoBtn">Photo de la carte</button>
     </div>
-    <p class="hint" style="margin:0">La note et les attributs viennent de tes séances et de ton assiduité, pas d\u2019une IA. Formules dans « Voir le détail ».</p>
-    ${renderAlbumHtml()}</div>`;
-  cardAvatarUrl().then(src => { if (src && $('#pcardAv')) $('#pcardAv').innerHTML = `<img src="${src}" alt="">`; });
+    <p class="hint" style="margin:0">La note et les attributs viennent de tes séances et de ton assiduité, pas d\u2019une IA. Formules dans « Voir le détail ». Note /99.</p>
+    ${renderAlbumHtml()}`;
+  cardAvatarUrl().then(src => {
+    const box = $('#futMain .fut-player');
+    if (src && box) box.innerHTML = `<img src="${src}" alt="">`;
+  });
 }
 function renderAlbumHtml() {
   const al = (S.cardAlbum || []).slice().reverse();
   if (!al.length) return '';
-  return `<h3 style="margin:8px 0 0">Album</h3><div class="album">${al.map(x => `<div class="al"><b>${x.overall}</b><span>${esc(x.rank)}</span><span>${esc(x.ym.slice(5, 7))}/${x.ym.slice(2, 4)}</span></div>`).join('')}</div>`;
+  return `<h3 style="margin:8px 0 0;width:100%">Album</h3><div class="album">${al.map(x => {
+    const c = { overall: x.overall, attrs: x.attrs || {}, rank: x.rank, starter: false };
+    return `<div class="al">${futCardHtml(c, defaultPseudo(), { size: 'album' })}<span class="al-meta">${esc(x.rank || '')} · ${esc((x.ym || '').slice(5, 7))}/${(x.ym || '').slice(2, 4)}</span></div>`;
+  }).join('')}</div>`;
 }
 function cardDetailHtml(card) {
   const line = k => {
@@ -2230,41 +2314,134 @@ function cardDetailHtml(card) {
     <p class="hint">PEC : développé couché haltères, dips. DOS : rowing, tractions. JAM : soulevé de terre, squat bulgare, hip thrust. ÉPA : développé militaire. BRAS : curl, barre au front. RÉG : assiduité sur 4 semaines.</p>`;
 }
 const r2 = n => Math.round((n || 0) * 100) / 100;
+
+const FUT_COLORS = {
+  bronze: { hi: '#e8c190', mid: '#c48444', lo: '#8a5424', ink: '#2a1408', metal: '#f0c9a0' },
+  silver: { hi: '#f4f6f8', mid: '#c0c6ce', lo: '#7a828c', ink: '#1a1d22', metal: '#d8dee6' },
+  gold:   { hi: '#fff4b8', mid: '#e0b423', lo: '#9a7210', ink: '#2a1c04', metal: '#ffe9a0' },
+  if:     { hi: '#1c2420', mid: '#0b0d10', lo: '#050607', ink: '#e8ffe8', metal: '#30d158' }
+};
+async function loadFutFont(size, weight) {
+  const fam = 'Barlow Condensed';
+  try { await document.fonts.load(`${weight} ${size}px "${fam}"`); } catch { }
+  return `${weight} ${size}px "${fam}", Impact, "Arial Narrow", sans-serif`;
+}
 async function shareCard() {
   const card = computeCard(), who = defaultPseudo(), avSrc = await cardAvatarUrl();
-  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const ctx = c.getContext('2d'), bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#12141a'); bg.addColorStop(.55, '#172016'); bg.addColorStop(1, '#0c140f');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(48,209,88,.12)'; ctx.beginPath(); ctx.arc(900, 120, 280, 0, 7); ctx.fill();
-  ctx.fillStyle = '#f5f5f7'; ctx.font = '700 36px system-ui,sans-serif'; ctx.fillText('COACH KILLIAN', 80, 90);
-  ctx.font = '800 28px system-ui,sans-serif'; ctx.fillStyle = '#30d158'; ctx.fillText(card.rank.toUpperCase(), 80, 140);
-  ctx.fillStyle = '#f5f5f7'; ctx.font = '800 64px system-ui,sans-serif'; ctx.fillText(who, 80, 230);
-  ctx.textAlign = 'right'; ctx.font = '800 200px system-ui,sans-serif'; ctx.fillText(String(card.overall), W - 80, 280);
-  ctx.font = '700 32px system-ui,sans-serif'; ctx.fillStyle = '#a1a1aa'; ctx.fillText('/99', W - 80, 330);
-  ctx.textAlign = 'left';
-  const box = async () => {
+  await document.fonts.ready;
+  const font800 = await loadFutFont(200, 800);
+  const font700 = await loadFutFont(80, 700);
+  const font600 = await loadFutFont(60, 600);
+  const W = 1080, H = 1540, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0b0b0d'; ctx.fillRect(0, 0, W, H);
+  const cw = 780, ch = cw / 0.7, cx = (W - cw) / 2, cy = 120;
+  const tier = cardTier(card.overall), col = FUT_COLORS[tier];
+  const sh = futShieldD(cx, cy, cw, ch);
+  const fillShield = (fn) => { sh.path(ctx); fn(); };
+  const pad = 10;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 48; ctx.shadowOffsetY = 22;
+  futShieldD(cx - pad, cy - pad, cw + pad * 2, ch + pad * 2).path(ctx);
+  ctx.fillStyle = col.metal; ctx.fill();
+  ctx.restore();
+  const grd = ctx.createLinearGradient(cx, cy, cx + cw * .3, cy + ch);
+  grd.addColorStop(0, col.hi); grd.addColorStop(.38, col.mid); grd.addColorStop(.70, col.mid); grd.addColorStop(1, col.lo);
+  fillShield(() => { ctx.fillStyle = grd; ctx.fill(); });
+  // motif
+  ctx.save(); sh.path(ctx); ctx.clip();
+  ctx.strokeStyle = col.ink; ctx.globalAlpha = .12; ctx.lineWidth = 2;
+  for (let i = -ch; i < cw + ch; i += 28) { ctx.beginPath(); ctx.moveTo(cx + i, cy); ctx.lineTo(cx + i + ch, cy + ch); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // sheen
+  const shg = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch * .6);
+  shg.addColorStop(.42, 'rgba(255,255,255,0)'); shg.addColorStop(.5, 'rgba(255,255,255,.35)'); shg.addColorStop(.58, 'rgba(255,255,255,0)');
+  ctx.fillStyle = shg; ctx.fillRect(cx, cy, cw, ch);
+  ctx.restore();
+  // bordure interne
+  ctx.save();
+  ctx.lineWidth = 6; ctx.strokeStyle = col.metal;
+  const inset = 18;
+  futShieldD(cx + inset, cy + inset, cw - inset * 2, ch - inset * 2.2).path(ctx); ctx.stroke();
+  if (tier === 'if') { ctx.shadowColor = col.metal; ctx.shadowBlur = 24; ctx.stroke(); }
+  ctx.restore();
+  // joueur
+  const pBox = { x: cx + cw * .22, y: cy + ch * .06, w: cw * .72, h: ch * .55 };
+  const drawPlayer = async () => {
     if (avSrc) {
       try {
         const img = new Image(); img.crossOrigin = 'anonymous';
         await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = avSrc; });
-        ctx.save(); roundRect(ctx, 80, 260, 140, 140, 28); ctx.clip(); ctx.drawImage(img, 80, 260, 140, 140); ctx.restore();
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pBox.x, pBox.y, pBox.w, pBox.h); ctx.clip();
+        const r = Math.max(pBox.w / img.width, pBox.h / img.height);
+        const iw = img.width * r, ih = img.height * r;
+        ctx.drawImage(img, pBox.x + (pBox.w - iw) / 2, pBox.y, iw, ih);
+        const vg = ctx.createLinearGradient(0, pBox.y + pBox.h * .55, 0, pBox.y + pBox.h);
+        vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,1)');
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = vg; ctx.fillRect(pBox.x, pBox.y + pBox.h * .55, pBox.w, pBox.h * .45);
+        ctx.restore();
         return;
       } catch { }
     }
-    ctx.fillStyle = 'rgba(48,209,88,.25)'; roundRect(ctx, 80, 260, 140, 140, 28); ctx.fill();
-    ctx.fillStyle = '#30d158'; ctx.font = '800 56px system-ui,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(initialsOf(who), 150, 350); ctx.textAlign = 'left';
+    // silhouette (même pose de face que le SVG), fondue hors écran pour ne pas trouer la carte
+    const off = document.createElement('canvas'); off.width = pBox.w; off.height = pBox.h;
+    const o = off.getContext('2d');
+    o.translate(pBox.w * .08, pBox.h * .02);
+    const s = pBox.h / 280;
+    o.scale(s, s);
+    o.fillStyle = col.ink; o.globalAlpha = .92;
+    o.beginPath(); o.arc(100, 36, 20, 0, 7); o.fill();
+    o.fill(new Path2D("M88 56 L112 56 L116 74 L154 92 L162 132 L144 138 L136 108 L126 104 L130 172 L148 248 L122 254 L114 186 L100 176 L86 186 L78 254 L52 248 L70 172 L74 104 L64 108 L56 138 L38 132 L46 92 L84 74 Z"));
+    o.setTransform(1, 0, 0, 1, 0, 0);
+    const fade = o.createLinearGradient(0, pBox.h * .62, 0, pBox.h);
+    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+    o.globalCompositeOperation = 'destination-out';
+    o.fillStyle = fade; o.fillRect(0, pBox.h * .62, pBox.w, pBox.h * .38);
+    ctx.drawImage(off, pBox.x, pBox.y);
   };
-  await box();
-  ATTRS.forEach((k, i) => {
-    const x = 80 + (i % 3) * 320, y = 480 + Math.floor(i / 3) * 240;
-    ctx.fillStyle = 'rgba(255,255,255,.06)'; roundRect(ctx, x, y, 300, 210, 28); ctx.fill();
-    ctx.fillStyle = '#f5f5f7'; ctx.font = '800 96px system-ui,sans-serif'; ctx.fillText(String(card.attrs[k]), x + 28, y + 120);
-    ctx.fillStyle = '#a1a1aa'; ctx.font = '700 28px system-ui,sans-serif'; ctx.fillText(k === 'EPA' ? 'ÉPA' : k, x + 28, y + 170);
-  });
-  ctx.fillStyle = '#a1a1aa'; ctx.font = '600 24px system-ui,sans-serif';
-  ctx.fillText('Le plus rentable : ' + ATTR_LABEL[card.weakest].toLowerCase() + ' (' + card.attrs[card.weakest] + ')', 80, H - 80);
+  await drawPlayer();
+  // note + poste + drapeau + rang (haut gauche)
+  ctx.fillStyle = col.ink;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const rx = cx + cw * .22, ry = cy + ch * .20;
+  ctx.font = font800.replace('200px', Math.round(cw * .22) + 'px');
+  ctx.fillText(String(card.overall), rx, ry);
+  ctx.font = font700.replace('80px', Math.round(cw * .075) + 'px');
+  ctx.fillText(cardPos(card), rx, ry + cw * .08);
+  ctx.font = Math.round(cw * .07) + 'px sans-serif';
+  ctx.fillText('🇫🇷', rx, ry + cw * .16);
+  ctx.font = font700.replace('80px', Math.round(cw * .045) + 'px');
+  ctx.fillText(String(card.rank || '').toUpperCase(), rx, ry + cw * .22);
+  // nom
+  const ny = cy + ch * .655;
+  ctx.strokeStyle = col.ink; ctx.globalAlpha = .35; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx + cw * .12, ny); ctx.lineTo(cx + cw * .88, ny); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + cw * .12, ny + cw * .11); ctx.lineTo(cx + cw * .88, ny + cw * .11); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.font = font800.replace('200px', Math.round(cw * .095) + 'px');
+  ctx.fillStyle = col.ink;
+  ctx.fillText(String(who || '').toUpperCase(), cx + cw / 2, ny + cw * .09);
+  // stats
+  const drawStat = (k, x, y) => {
+    ctx.textAlign = 'center';
+    ctx.font = font800.replace('200px', Math.round(cw * .085) + 'px');
+    ctx.fillText(String(card.attrs[k] ?? '—'), x - cw * .04, y);
+    ctx.font = font600.replace('60px', Math.round(cw * .05) + 'px');
+    ctx.fillText(attrShort(k), x + cw * .07, y);
+  };
+  const sy0 = ny + cw * .20, gap = cw * .095, lx = cx + cw * .30, rx2 = cx + cw * .70;
+  FUT_STAT_L.forEach((k, i) => drawStat(k, lx, sy0 + i * gap));
+  FUT_STAT_R.forEach((k, i) => drawStat(k, rx2, sy0 + i * gap));
+  ctx.globalAlpha = .35; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx + cw / 2, sy0 - cw * .07); ctx.lineTo(cx + cw / 2, sy0 + 2.3 * gap); ctx.stroke();
+  ctx.globalAlpha = 1;
+  // légende sous la carte
+  ctx.textAlign = 'center'; ctx.fillStyle = '#a1a1aa';
+  ctx.font = font600.replace('60px', '28px');
+  ctx.fillText('COACH KILLIAN  ·  ' + cardTierLabel(tier).toUpperCase() + '  ·  /99', W / 2, cy + ch + 70);
+  ctx.fillText('Le plus rentable : ' + ATTR_LABEL[card.weakest].toLowerCase() + ' (' + card.attrs[card.weakest] + ')', W / 2, cy + ch + 110);
+
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   const file = new File([blob], `carte-coach-${who.replace(/\s+/g, '-').toLowerCase()}.png`, { type: 'image/png' });
   try {
@@ -2274,6 +2451,7 @@ async function shareCard() {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   return 'download';
 }
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
@@ -2379,6 +2557,7 @@ function renderFriends() {
     ${pout.length ? `<h3>Demandes envoyées</h3><p class="hint">${pout.length} en attente.</p>` : ''}
     <h3>Tes amis</h3>
     ${list.length ? `<div id="friendFeed">${list.map(f => `<div class="friend-row">
+      ${f.card ? futCardHtml(f.card, f.pseudo, { size: 'mini' }) : ''}
       <div class="e-main"><div class="e-name">${esc(f.pseudo)}</div>
         <div class="e-sub">${f.card ? `Note ${f.card.overall} · ${esc(f.card.rank || '')}` : 'Carte en attente'}${f.last_session ? ` · ${esc(f.last_session.name)} ${f.last_session.date}` : ''}</div></div>
       <button class="btn small" data-compare="${f.user_id}">Comparer</button></div>`).join('')}</div>` : '<p class="hint">Pas encore d\u2019ami. Envoie ton code ou saisis le sien.</p>'}
@@ -2419,8 +2598,8 @@ function openCompare(fid) {
   openSheet(`<h3>Toi vs ${esc(f.pseudo)}</h3>
     <div class="cmp">
       <div class="cmp-cards">
-        <div class="pcard"><div class="pcard-id"><p class="who">Toi</p><p class="rank">${esc(me.rank)}</p></div><div class="pcard-ovr"><b>${me.overall}</b><small>/99</small></div></div>
-        <div class="pcard"><div class="pcard-id"><p class="who">${esc(f.pseudo)}</p><p class="rank">${esc(them.rank || '')}</p></div><div class="pcard-ovr"><b>${them.overall}</b><small>/99</small></div></div>
+        ${futCardHtml(me, 'Toi', { size: 'cmp' })}
+        ${futCardHtml(them, f.pseudo, { size: 'cmp' })}
       </div>
       ${ATTRS.map(bar).join('')}
       <p><b>${cmp.won} attribut${cmp.won > 1 ? 's' : ''} à ton avantage</b> · ${cmp.lost} pour ${esc(f.pseudo)} · ${cmp.draw} égalité${cmp.draw > 1 ? 's' : ''}.</p>
@@ -3757,4 +3936,4 @@ else dailySnapshot();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW', e)));
 }
-window.CoachKillian = { analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill, sessionStreak, nextPlanned, weekStatus, coachLine, computeCard, compareComment, cardDetailHtml, shareCard, startSession, cancelSession, friendCode, publishCard, loadFriends, get friends() { return friendsCache; } }; // pour le débogage / les tests
+window.CoachKillian = { analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill, sessionStreak, nextPlanned, weekStatus, coachLine, computeCard, compareComment, cardDetailHtml, shareCard, futCardHtml, cardTier, cardPos, cardTierLabel, startSession, cancelSession, friendCode, publishCard, loadFriends, get friends() { return friendsCache; } }; // pour le débogage / les tests
