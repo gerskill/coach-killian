@@ -759,3 +759,9 @@ body.sess-pad{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 1
 @media (prefers-color-scheme: light){
   /* la carte reste un objet métallique, même en thème clair */
 }
+
+.r-trans{color:var(--muted);font-size:.8em;font-weight:400}
+.ing .n small.r-trans,.steps small.r-trans{display:inline;font-size:.8em}
+.r-src{font-size:.82rem}
+#recipeList .r-kind{font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+#mamanIntro[hidden],#recipesHint[hidden]{display:none!important}

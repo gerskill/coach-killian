@@ -194,9 +194,141 @@ const RECIPES = [
     steps: ['Mélange les flocons, le lait, le yaourt grec, les graines de chia et le miel dans un bocal.',
       'Ajoute les fruits rouges encore surgelés par-dessus : ils décongèlent pendant la nuit.',
       'Ferme et laisse au frigo toute la nuit (6 h minimum), puis mélange le matin.'],
-    keep: '2 jours maximum au frigo, bocal fermé.', oats: true }
+    keep: '2 jours maximum au frigo, bocal fermé.', oats: true },
+  /* Recettes de maman — carnet manuscrit (signé « À Landerneau le 13.01.25 »),
+   * transcrit le 6 décembre 2026. Quantités et cuisson telles quelles.
+   * noMacros : pas de valeurs nutritionnelles, pour ne pas fausser le suivi 3150 kcal. */
+  { id: 'flan-papi', cat: 'maman', kind: 'sucré', e: '🥧', name: 'Flan (Papi)', time: '40 min · th. 8 [≈ 240 °C]', unit: 'recette', noMacros: true, ing: [
+      [1, 'l', 'Lait entier'], [3, 'pc', 'Œuf entier|Œufs entiers'], [80, 'g', 'Sucre'],
+      [200, 'g', 'Maïzena', '[chiffre corrigé à la main dans le carnet, 100 ou 200 ; 200 semble le chiffre final]'],
+      [null, '2 à 3 sachets', 'Sucre vanillé'], [1, 'pc', 'Fond de tarte', '[pâte, voir « Pâte minute »]']],
+    steps: ['Tout mettre dans une casserole, bien mélanger au fouet.',
+      'Mettre sur le feu jusqu\u2019à ébullition en remuant au fouet (feu doux).',
+      'Mettre le fond de tarte, ajouter le mélange dessus.',
+      'Cuire 40 min, th. 8 [≈ 240 °C].'] },
+  { id: 'flan-poisson', cat: 'maman', kind: 'salé', e: '🦀', name: 'Flan de poisson', time: '50 min à 200 °C', unit: 'recette', noMacros: true, ing: [
+      [400, 'g', 'Chair de crabe'], [200, 'g', 'Petits légumes', 'genre macédoine'], [6, 'pc', 'Œuf entier|Œufs entiers'],
+      [30, 'cl', 'Crème fraîche'], [null, 'au goût', 'Sel, poivre'],
+      [null, 'sauce', 'Rillettes de crabe mélangées avec crème épaisse, sel, poivre']],
+    steps: ['Battre les œufs en omelette, ajouter les ingrédients, verser dans un moule beurré.',
+      'Cuire 50 min à 200 °C, sans bain-marie.'] },
+  { id: 'tourte-saumon', cat: 'maman', kind: 'salé', e: '🐟', name: 'Tourte saumon', time: '30 min à 240 °C', unit: 'recette', noMacros: true, ing: [
+      [null, 'pâte feuilletée épaisse', 'Pâte feuilletée'], [1, 'kg', 'Épinards ou blettes'], [3, 'pc', 'Œuf|Œufs'],
+      [20, 'cl', 'Crème fraîche épaisse'], [null, 'au goût', 'Sel, poivre'], [3, 'pc', 'Pavé de saumon|Pavés de saumon']],
+    steps: ['Cuire les légumes dans l\u2019eau, bien égoutter.',
+      'Pâte dans le moule, déposer le saumon, puis les légumes.',
+      'Ajouter les œufs mélangés à la crème, sel, poivre.',
+      'Cuisson 30 min à 240 °C.'] },
+  { id: 'gateau-lutin', cat: 'maman', kind: 'sucré', e: '🍰', name: 'Gâteau Lutin', time: '45 min à 150 °C', unit: 'recette', noMacros: true, ing: [
+      [1, 'pc', 'Pot de crème fraîche', '20 cl [le pot sert de mesure]'], [3, 'pc', 'Pot de farine|Pots de farine'],
+      [2, 'pc', 'Pot de sucre|Pots de sucre'], [1, 'cc', 'Levure'], [3, 'pc', 'Œuf battu en omelette|Œufs battus en omelette']],
+    steps: ['Tout mélanger, cuire 45 min à 150 °C.'] },
+  { id: 'creme-brulee', cat: 'maman', kind: 'sucré', e: '🍮', name: 'Crème brûlée', serves: '6 ramequins', time: '30 min au bain-marie, 180 °/210 °', unit: 'recette', noMacros: true, ing: [
+      [6, 'pc', 'Jaune d\u2019œuf|Jaunes d\u2019œufs'], [80, 'g', 'Sucre semoule'],
+      [2, 'pc', 'Sachet de sucre vanillé|Sachets de sucre vanillé'], [40, 'cl', 'Crème liquide 30 %'],
+      [30, 'cl', 'Lait'], [null, 'pour le dessus', 'Cassonade']],
+    steps: ['Cuire 30 min au bain-marie, 180 °/210 °.',
+      'Recouvrir de cassonade à la fin de la cuisson, passer le chalumeau.'] },
+  { id: 'potiron-four', cat: 'maman', kind: 'salé', e: '🎃', name: 'Potiron au four', time: '« 1 h 30 au four 30 min » [environ 1 h 30]', unit: 'recette', noMacros: true, ing: [
+      [1, 'pc', 'Potiron'], [200, 'g', 'Lardons fumés'], [200, 'g', 'Gruyère en morceaux'],
+      [20, 'cl', 'Crème fraîche épaisse'], [null, 'au goût', 'Ail, oignons ou échalotes'],
+      [null, 'au goût', 'Muscade, poivre, sel']],
+    steps: ['Faire un chapeau, enlever les pépins.',
+      'Faire dorer les lardons, les mettre dans le potiron avec le gruyère, la crème, l\u2019ail/oignons/échalotes et les épices.',
+      'Remettre le chapeau.',
+      'Four : « 1 h 30 au four 30 min » [noté ainsi ; environ 1 h 30].'] },
+  { id: 'pate-foie-porc', cat: 'maman', kind: 'salé', e: '🥩', name: 'Pâté de foie de porc', time: '1 h 45 au bain-marie, th. 6/7 [≈ 180-210 °C]', unit: 'recette', noMacros: true, ing: [
+      [1, 'kg', 'Foie de porc'], [1.5, 'kg', 'Gorge de porc'], [1.5, 'kg', 'Lard'],
+      [null, '14 g par kilo (≈ 56 g pour 4 kg)', 'Sel'],
+      [3, 'pc', 'Gousse d\u2019ail|Gousses d\u2019ail'], [3, 'pc', 'Échalote|Échalotes'], [1 / 2, 'pc', 'Bouquet de persil']],
+    steps: ['Couper en morceaux, passer tout au hachoir, malaxer.',
+      'Ajouter le sel, remalaxer avec ail/échalotes/persil, mettre en terrine.',
+      'Cuire au bain-marie 1 h 45, th. 6/7 [≈ 180-210 °C], vérifier l\u2019eau pendant la cuisson.'] },
+  { id: 'quiche-sans-pate', cat: 'maman', kind: 'salé', e: '🥧', name: 'Quiche sans pâte', time: '30 min à 200 °C', unit: 'recette', noMacros: true, ing: [
+      [20, 'cl', 'Crème'], [20, 'cl', 'Lait'], [100, 'g', 'Farine'], [4, 'pc', 'Œuf|Œufs'],
+      [100, 'g', 'Gruyère râpé'], [200, 'g', 'Jambon en morceaux OU poitrine fumée en morceaux'],
+      [null, 'au goût', 'Sel, poivre']],
+    steps: ['Tout mélanger, ajouter le jambon ou la poitrine.', 'Cuire 30 min à 200 °C.'] },
+  { id: 'pancakes', cat: 'maman', kind: 'sucré', e: '🥞', name: 'Pancakes', time: 'non noté', unit: 'recette', noMacros: true, ing: [
+      [1, 'pc', 'Sachet de levure'], [1, 'pc', 'Œuf battu'], [150, 'g', 'Farine'],
+      [170, 'ml', 'Lait'], [25, 'g', 'Beurre', 'fondu'], [25, 'g', 'Sucre']],
+    steps: ['Mélanger levure, farine, sucre.', 'Ajouter le lait, le beurre fondu puis l\u2019œuf battu.'] },
+  { id: 'cookies', cat: 'maman', kind: 'sucré', e: '🍪', name: 'Cookies', time: '9 min à 150 °C', unit: 'recette', noMacros: true, ing: [
+      [110, 'g', 'Beurre'], [90, 'g', 'Sucre'], [90, 'g', 'Cassonade'], [1, 'cc', 'Arôme vanille'],
+      [200, 'g', 'Farine'], [1, 'cc', 'Fleur de sel'], [1 / 2, 'cc', 'Levure chimique'],
+      [1, 'pc', 'Tablette de chocolat', 'pour les pépites + un carré sur chaque cookie']],
+    steps: ['Mélanger beurre, sucre, cassonade à la main ou à la spatule.',
+      'Ajouter la vanille, mélanger.',
+      'Ajouter farine, fleur de sel, levure, mélanger.',
+      'Ajouter les pépites.',
+      'Cuisson 9 min à 150 °C.',
+      'Ajouter un carré de chocolat dessus « et c\u2019est carré !!! »'] },
+  { id: 'fondant-chocolat', cat: 'maman', kind: 'sucré', e: '🍫', name: 'Fondant au chocolat (moules individuels)', time: '10-15 min, th. 210 [≈ 210 °C]', unit: 'recette', noMacros: true, ing: [
+      [3, 'pc', 'Œuf|Œufs'], [200, 'g', 'Sucre'], [200, 'g', 'Farine'],
+      [1, 'pc', 'Tablette de chocolat noir'], [100, 'g', 'Beurre']],
+    steps: ['Mélanger œufs et sucre dans un saladier.',
+      'Fondre beurre et chocolat au micro-ondes.',
+      'Réunir les 2 mélanges, puis ajouter la farine.',
+      'Moules individuels, cuisson 10-15 min th. 210 [noté ainsi, ≈ 210 °C].'] },
+  { id: 'gateau-yaourt', cat: 'maman', kind: 'sucré', e: '🧁', name: 'Gâteau au yaourt', time: '160 °C [temps non noté]', unit: 'recette', noMacros: true, ing: [
+      [1, 'pc', 'Yaourt nature ou aromatisé', '[le pot sert de mesure]'],
+      [3, 'pc', 'Pot de farine|Pots de farine', 'la recette dit 2 pots de farine + 1 pot de Maïzena, mais la maman a noté : « Pas de Maïzena !! Rajoute un pot de farine »'],
+      [3, 'pc', 'Œuf|Œufs'], [1 / 2, 'pc', 'Pot d\u2019huile'], [1, 'pc', 'Sachet de levure'], [2, 'pc', 'Pot de sucre|Pots de sucre']],
+    steps: ['Tout mélanger.', 'Cuisson à 160 °C.'] },
+  { id: 'cake-franc-comtois', cat: 'maman', kind: 'salé', e: '🥖', name: 'Cake franc-comtois (ou jambon)', time: '25 min (saucisse) + 35 min au four à 200 °C', unit: 'recette', noMacros: true, ing: [
+      [1, 'pc', 'Saucisse de Morteau (ou du jambon)'], [200, 'g', 'Farine'], [1, 'pc', 'Sachet de levure'],
+      [3, 'pc', 'Œuf|Œufs'], [10, 'cl', 'Lait'], [10, 'cl', 'Huile de tournesol'],
+      [50, 'g', 'Comté râpé'], [80, 'g', 'Munster ou livarot'], [null, 'au goût', 'Sel, poivre']],
+    steps: ['Cuire la saucisse 25 min dans l\u2019eau sans la percer.',
+      'Préchauffer le four à 200 °C.',
+      'Couper le fromage en dés.',
+      'Dans un saladier, mélanger tous les ingrédients et finir par le fromage et la saucisse (ou jambon) en cubes.',
+      'Verser dans un moule à cake huilé et fariné, 35 min au four.'] },
+  { id: 'crumble-pommes', cat: 'maman', kind: 'sucré', e: '🍎', name: 'Crumble aux pommes (ou autres fruits)', time: 'non noté', unit: 'recette', noMacros: true, ing: [
+      [4, 'pc', 'Pomme|Pommes'], [250, 'g', 'Beurre'], [150, 'g', 'Farine'],
+      [150, 'g', 'Sucre'], [50, 'g', 'Cassonade'], [125, 'g', 'Poudre d\u2019amande']],
+    steps: ['Mélanger tous les ingrédients sauf les fruits, émietter sur les fruits dans un plat allant au four. [Pas de temps/température notés.]'] },
+  { id: 'boeuf-bourguignon', cat: 'maman', kind: 'salé', e: '🍷', name: 'Bœuf bourguignon', serves: '4 personnes', time: 'marinade 12 h + mijoter au moins 2 h 30', unit: 'recette', noMacros: true, ing: [
+      [1, 'kg', 'Bœuf à mijoter', 'macreuse, gîte, paleron'], [50, 'cl', 'Vin rouge de Bourgogne'],
+      [2, 'pc', 'Carotte|Carottes'], [null, 'quantité non notée', 'Oignons', '[cités dans les étapes, quantité non notée]'],
+      [100, 'g', 'Lardons'], [2, 'pc', 'Gousse d\u2019ail|Gousses d\u2019ail'], [1, 'pc', 'Bouquet garni'],
+      [20, 'g', 'Farine'], [null, 'au goût', 'Sel, poivre, huile d\u2019olive'],
+      [null, 'pour servir, à la vapeur', 'Pommes de terre']],
+    steps: ['Peler les carottes, les couper en morceaux.',
+      'Peler et ciseler les oignons, couper la viande en morceaux.',
+      'Mélanger dans un plat avec le vin, le bouquet garni et un filet d\u2019huile. Poivrer, couvrir, mariner 12 h minimum.',
+      'Égoutter et éponger la viande, réserver marinade et garniture.',
+      'Dans un faitout, colorer la viande avec les lardons dans l\u2019huile.',
+      'Saupoudrer la farine, mélanger 2 min.',
+      'Verser marinade et garniture, saler, poivrer.',
+      'Peler l\u2019ail, l\u2019écraser, l\u2019ajouter.',
+      'Couvrir et mijoter au moins 2 h 30 à feu doux.',
+      'Servir avec des pommes de terre vapeur. Bonne dégustation !'] },
+  { id: 'pate-minute', cat: 'maman', kind: 'pâte', e: '🥟', name: 'Pâte minute (Tupperware)', time: 'sans cuisson', unit: 'recette', noMacros: true, ing: [
+      [250, 'g', 'Farine'], [8, 'cs', 'Huile'], [8, 'cs', 'Eau chaude'],
+      [null, '1 pincée de sel (pâte salée) OU 30 g de sucre (pâte sucrée)', 'Sel ou sucre']],
+    steps: ['Tout mettre dans un grand bol hermétique bien fermé et secouer !! La pâte est prête.',
+      'L\u2019étaler dans un plat à tarte avec la paume de la main.',
+      'Doubler les doses pour une pâte plus épaisse.'] },
+  { id: 'cocotte-mijoter', cat: 'maman', kind: 'base', e: '🍲', name: 'Cuisson en cocotte ou faitout pour mijoter (Cookeo « le top »)', time: 'non noté', unit: 'recette', noMacros: true, ing: [
+      [null, 'à mijoter', 'Viande à mijoter', 'un doute ? demande à ton boucher une viande à mijoter'],
+      [null, 'huile et beurre', 'Huile et beurre', '« le beurre c\u2019est la vie !! »'],
+      [null, 'si tu aimes', 'Oignons et carottes'],
+      [null, 'au choix, très important', 'Épices', 'herbes de Provence, origan…'],
+      [null, 'au goût', 'Sel, poivre'],
+      [null, 'à hauteur de la viande', 'Eau'],
+      [null, '', 'Pommes de terre et champignons'],
+      [null, 'pour la sauce', 'Moutarde et crème']],
+    steps: ['Dorer la viande dans huile + beurre sur toutes les faces.',
+      'Ajouter oignons, carottes, épices, sel, poivre.',
+      'Ajouter de l\u2019eau à hauteur de la viande.',
+      'Quand la viande est cuite, ajouter pommes de terre et champignons 15 min avant la fin.',
+      'Finir avec moutarde et crème pour une belle sauce.',
+      'PS : carottes et poireaux sont plus longs à cuire, les mettre en début de cuisson.'] }
 ];
-const RECIPE_CATS = { plat: 'Plats', 'petit-dej': 'Petit-déj', shaker: 'Shakers', mine: 'Mes recettes' };
+const RECIPE_CATS = { plat: 'Plats', 'petit-dej': 'Petit-déj', shaker: 'Shakers', maman: 'Recettes de maman', mine: 'Mes recettes' };
+const MAMAN_PORTIONS = [1, 2, 3, 4];
+const MAMAN_INTRO = 'Carnet de ta maman, transcrit le 6 décembre 2026 (signé « À Landerneau le 13.01.25 »). Quantités et cuisson telles quelles — « non noté » quand le carnet ne le dit pas.';
 const RECIPE_PORTIONS = [1, 3, 4, 7];
 const SANS_AVOINE = 'Version sans avoine : remplace les 60 g de flocons par 2 tranches de pain complet émiettées ou 60 g de semoule fine. Ça fait un pudding de nuit avec la même texture.';
 const recipeById = id => RECIPES.find(r => r.id === id) || (S.myRecipes || []).find(r => r.id === id);
@@ -365,7 +497,11 @@ let recipeCat = 'all';
 function recipeMacros(r) {
   if (r.mine) return { e: r.e, name: r.name, kcal: r.kcal, p: r.p, g: r.g, l: r.l };
   const p = S.presets.find(x => x.id === r.id) || DEFAULT_PRESETS.find(x => x.id === r.id);
-  return p ? { e: p.e, name: r.name || p.name, kcal: p.kcal, p: p.p, g: p.g, l: p.l } : { e: '🍽️', name: r.name || r.id, kcal: 0, p: 0, g: 0, l: 0 };
+  return p ? { e: p.e, name: r.name || p.name, kcal: p.kcal, p: p.p, g: p.g, l: p.l } : { e: r.e || '🍽️', name: r.name || r.id, kcal: 0, p: 0, g: 0, l: 0 };
+}
+const recipeHasMacros = r => !r.noMacros && !!(r.mine || (S.presets || []).find(x => x.id === r.id) || DEFAULT_PRESETS.find(x => x.id === r.id));
+function fmtRich(s) {
+  return esc(s).replace(/\[([^\]]+)\]/g, '<small class="r-trans">[$1]</small>');
 }
 const nb = n => String(n).replace('.', ',');
 function fmtCount(q) {
@@ -379,6 +515,8 @@ function fmtQty(q, u, m) {
   if (q == null) return '';
   const v = q * m;
   if (u === 'g') return v >= 1000 ? `${nb(Math.round(v / 10) / 100)} kg` : `${r0(v)} g`;
+  if (u === 'kg') return `${nb(Math.round(v * 100) / 100)} kg`;
+  if (u === 'l') return `${nb(Math.round(v * 100) / 100)} L`;
   if (u === 'cl') return v >= 100 ? `${nb(Math.round(v) / 100)} L` : `${nb(r1(v))} cl`;
   if (u === 'ml') return v >= 1000 ? `${nb(Math.round(v / 10) / 100)} L` : `${r0(v)} ml`;
   if (u === 'cs') return `${fmtCount(v)} c. à s.`;
@@ -392,14 +530,22 @@ function ingName(name, q, u, m) {
 function renderRecipes() {
   const q = norm($('#recipeFilter').value.trim());
   $$('#recipeCats .chip').forEach(c => c.classList.toggle('active', c.dataset.rc === recipeCat));
+  const intro = $('#mamanIntro'); if (intro) intro.hidden = recipeCat !== 'maman';
+  const hint = $('#recipesHint'); if (hint) hint.hidden = recipeCat === 'maman';
   const list = allRecipes().filter(r => (recipeCat === 'all' || r.cat === recipeCat) &&
-    (!q || norm(recipeMacros(r).name + ' ' + r.ing.map(i => i[2]).join(' ')).includes(q)));
+    (!q || norm([recipeMacros(r).name, RECIPE_CATS[r.cat] || '', r.kind || '', r.ing.map(i => i[2]).join(' ')].join(' ')).includes(q)));
   $('#recipeList').innerHTML = list.length ? list.map(r => {
     const m = recipeMacros(r);
+    const sub = r.mine
+      ? '🧊 Frigo · ' + esc((MEAL_TYPES[r.type] || MEAL_TYPES.repas).label) + ' · ⏱ ' + esc(r.time)
+      : r.cat === 'maman'
+        ? esc(RECIPE_CATS.maman) + (r.kind ? ' · ' + esc(r.kind) : '') + (r.serves ? ' · ' + esc(r.serves) : '') + ' · ⏱ ' + esc(r.time)
+        : esc(RECIPE_CATS[r.cat]) + ' · ⏱ ' + esc(r.time) + ' · ' + r0(m.p) + ' g prot.';
+    const right = recipeHasMacros(r) ? `${fmt(m.kcal)} kcal` : `<span class="r-kind">${esc(r.kind || '')}</span>`;
     return `<li data-recipe="${r.id}"><span class="r-emoji">${esc(m.e || '🍽️')}</span>
       <div class="e-main"><div class="e-name">${esc(m.name)}</div>
-      <div class="e-sub">${r.mine ? '🧊 Frigo · ' + esc((MEAL_TYPES[r.type] || MEAL_TYPES.repas).label) : esc(RECIPE_CATS[r.cat])} · ⏱ ${esc(r.time)} · ${r0(m.p)} g prot.</div></div>
-      <div class="e-kcal">${fmt(m.kcal)} kcal</div></li>`;
+      <div class="e-sub">${sub}</div></div>
+      <div class="e-kcal">${right}</div></li>`;
   }).join('') : `<li class="empty">${recipeCat === 'mine' ? 'Pas encore de recette perso : utilise 🧊 Frigo puis « Enregistrer dans mes recettes ».' : 'Aucune recette trouvée.'}</li>`;
 }
 function openRecipe(id, mult = 1) {
@@ -407,25 +553,29 @@ function openRecipe(id, mult = 1) {
   const m = recipeMacros(r), unit = r.unit || 'portion';
   const unitN = n => (n > 1 ? (unit === 'bocal' ? 'bocaux' : unit === 'portion' ? 'portions' : 'fois la recette') : unit === 'portion' || unit === 'bocal' ? unit : 'recette');
   const isToday = curDate === todayKey();
+  const macros = recipeHasMacros(r);
+  const portions = r.cat === 'maman' ? MAMAN_PORTIONS : RECIPE_PORTIONS;
+  const ingNote = note => note ? `<small>${fmtRich(note)}</small>` : '';
   openSheet(`
     <h3>${esc(m.e || '')} ${esc(m.name)}</h3>
-    <p class="hint">⏱ ${esc(r.time)} · valeurs pour 1 ${esc(unit)}</p>
-    <div class="macro-line"><span class="pill"><b>${fmt(m.kcal)}</b> kcal</span><span class="pill">P ${r0(m.p)} g</span><span class="pill">G ${r0(m.g)} g</span><span class="pill">L ${r0(m.l)} g</span></div>
+    <p class="hint">${r.cat === 'maman' ? esc(RECIPE_CATS.maman) + (r.kind ? ' · ' + esc(r.kind) : '') + (r.serves ? ' · ' + esc(r.serves) : '') + ' · ' : ''}⏱ ${fmtRich(r.time)}${macros ? ' · valeurs pour 1 ' + esc(unit) : ''}</p>
+    ${r.cat === 'maman' ? `<p class="hint r-src">${esc(MAMAN_INTRO)}</p>` : ''}
+    ${macros ? `<div class="macro-line"><span class="pill"><b>${fmt(m.kcal)}</b> kcal</span><span class="pill">P ${r0(m.p)} g</span><span class="pill">G ${r0(m.g)} g</span><span class="pill">L ${r0(m.l)} g</span></div>` : '<p class="hint">Pas de macros estimées : cette fiche ne s\u2019ajoute pas au suivi 3 150 kcal.</p>'}
     <div class="chips" id="rPortions"><span class="chips-label">${unit === 'bocal' ? 'Bocaux' : unit === 'portion' ? 'Portions' : 'Recettes'}</span>
-      ${RECIPE_PORTIONS.map(n => `<button class="chip ${n === mult ? 'active' : ''}" data-rp="${n}">${n}</button>`).join('')}</div>
+      ${portions.map(n => `<button class="chip ${n === mult ? 'active' : ''}" data-rp="${n}">${n}</button>`).join('')}</div>
     ${r.cat === 'plat' ? '<p class="hint r-tip">Batch cooking : 3 = session du dimanche, 4 = mercredi soir, 7 = toute la semaine.</p>' : ''}
-    <h4>Ingrédients <small class="muted">· ${mult} ${esc(unitN(mult))}${mult > 1 ? ` · ${fmt(m.kcal * mult)} kcal au total` : ''}</small></h4>
+    <h4>Ingrédients <small class="muted">· ${mult} ${esc(unitN(mult))}${macros && mult > 1 ? ` · ${fmt(m.kcal * mult)} kcal au total` : ''}</small></h4>
     <ul class="ing">${r.ing.map(([q, u, name, note]) => `<li><span class="q">${esc(q == null ? u : fmtQty(q, u, mult))}</span>
-      <span class="n">${esc(ingName(name, q, u, mult))}${note ? `<small>${esc(note)}</small>` : ''}</span></li>`).join('')}</ul>
+      <span class="n">${esc(ingName(name, q, u, mult))}${ingNote(note)}</span></li>`).join('')}</ul>
     <h4>Étapes</h4>
-    <ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-    ${r.note ? `<p class="r-note">${esc(r.note)}</p>` : ''}
+    <ol class="steps">${r.steps.map(st => `<li>${fmtRich(st)}</li>`).join('')}</ol>
+    ${r.note ? `<p class="r-note">${fmtRich(r.note)}</p>` : ''}
     ${r.oats ? `<p class="r-note">🔄 ${esc(SANS_AVOINE)}</p>` : ''}
     ${r.keep ? `<p class="r-keep">🧊 <b>Conservation :</b> ${esc(r.keep)}</p>` : ''}
     ${r.mine ? `<p class="hint">🧊 Créée avec le Frigo le ${esc(parseKey(r.created || todayKey()).toLocaleDateString('fr-FR'))}.</p>` : ''}
-    <button class="btn block" id="rAdd">＋ Ajouter ${isToday ? 'à aujourd\u2019hui' : 'au ' + esc(parseKey(curDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))} (1 ${esc(unit === 'portion' || unit === 'bocal' ? unit : 'recette')})</button>
-    <button class="btn ghost block mt8" id="rFav">${isFav(m) ? '★ Dans mes favoris' : '☆ Ajouter aux favoris'}</button>
-    <button class="btn ghost block mt8" id="rShop">🛒 Ajouter les ingrédients à la liste (${mult} ${esc(unitN(mult))})</button>
+    ${macros ? `<button class="btn block" id="rAdd">＋ Ajouter ${isToday ? 'à aujourd\u2019hui' : 'au ' + esc(parseKey(curDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))} (1 ${esc(unit === 'portion' || unit === 'bocal' ? unit : 'recette')})</button>
+    <button class="btn ghost block mt8" id="rFav">${isFav(m) ? '★ Dans mes favoris' : '☆ Ajouter aux favoris'}</button>` : ''}
+    <button class="btn ghost block ${macros ? 'mt8' : ''}" id="rShop">🛒 Ajouter les ingrédients à la liste (${mult} ${esc(unitN(mult))})</button>
     ${r.mine ? '<button class="btn ghost block mt8 danger-text" id="rDelMine">🗑 Supprimer de mes recettes</button>' : ''}
     <button class="btn ghost block r-close" data-close>Fermer</button>`);
   if (r.mine) $('#rDelMine').onclick = () => {
@@ -438,8 +588,10 @@ function openRecipe(id, mult = 1) {
     b.textContent = `✓ ${n} ingrédients ajoutés à la liste`; b.disabled = true;
     toast(`🛒 ${n} ingrédients ajoutés à ta liste de courses`);
   };
-  $('#rFav').onclick = () => { toggleFav({ ...m, qty: '1 ' + (unit === 'portion' || unit === 'bocal' ? unit : 'recette') }, m.e); $('#rFav').textContent = isFav(m) ? '★ Dans mes favoris' : '☆ Ajouter aux favoris'; };
-  $('#rAdd').onclick = () => { addEntry({ name: m.name, kcal: m.kcal, p: m.p, g: m.g, l: m.l }, '1 ' + (unit === 'portion' || unit === 'bocal' ? unit : 'recette')); closeSheet(); };
+  if (macros) {
+    $('#rFav').onclick = () => { toggleFav({ ...m, qty: '1 ' + (unit === 'portion' || unit === 'bocal' ? unit : 'recette') }, m.e); $('#rFav').textContent = isFav(m) ? '★ Dans mes favoris' : '☆ Ajouter aux favoris'; };
+    $('#rAdd').onclick = () => { addEntry({ name: m.name, kcal: m.kcal, p: m.p, g: m.g, l: m.l }, '1 ' + (unit === 'portion' || unit === 'bocal' ? unit : 'recette')); closeSheet(); };
+  }
 }
 
 /* ---------- Liste de courses ---------- */
@@ -506,9 +658,9 @@ const SHOP_DEFAULTS = [
 ].map(([k, name, cat, re, cnt]) => ({ k, name, cat, re, cnt }));
 // catégorie devinée pour un article perso (« skyr » → produits laitiers…)
 const SHOP_GUESS = [
-  ['viande', /jambon|dinde|saumon|poisson|cabillaud|sardine|maquereau|crevette|boeuf|porc|viande|merguez|saucisse|lardon/],
+  ['viande', /jambon|dinde|saumon|poisson|cabillaud|sardine|maquereau|crevette|boeuf|porc|viande|merguez|saucisse|lardon|crabe|foie|gorge de porc|\blard\b/],
   ['laitiers', /creme|fromage|yaourt|skyr|mozza|parmesan|comte|feta|ricotta|kefir|oeuf|lait\b/],
-  ['legumes', /salade|tomate|crudite|epinard|champignon|poireau|concombre|aubergine|chou|petits? pois|mais|avocat|echalote/],
+  ['legumes', /salade|tomate|crudite|epinard|champignon|poireau|concombre|aubergine|chou|petits? pois|mais|avocat|echalote|potiron|blettes?|macédoine|macedoine/],
   ['fruits', /fruit|orange|citron|kiwi|fraise|framboise|myrtille|raisin|poire|mangue|ananas|clementine|compote|datte/],
   ['feculents', /pain|biscotte|quinoa|boulgour|nouille|gnocchi|haricots? rouges|pois chiches|cereale|muesli|granola/],
   ['epices', /epice|muscade|cannelle|thym|laurier|basilic|persil|gingembre|curcuma|origan|moutarde/],
@@ -577,8 +729,10 @@ function ingAmount([q, u], m, def) {
   if (q == null) return null;
   const v = q * m;
   if (u === 'g') return { dim: 'g', v };
+  if (u === 'kg') return { dim: 'g', v: v * 1000 };
   if (u === 'cs') return { dim: 'g', v: v * 15 };
   if (u === 'cc') return { dim: 'g', v: v * 5 };
+  if (u === 'l') return { dim: 'ml', v: v * 1000 };
   if (u === 'cl') return { dim: 'ml', v: v * 10 };
   if (u === 'ml') return { dim: 'ml', v };
   if (u === 'pc') return { dim: 'n', v: Math.ceil(v - 1e-6), lbl: def?.cnt || '' };
@@ -3967,4 +4121,4 @@ else dailySnapshot();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW', e)));
 }
-window.CoachKillian = { analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill, sessionStreak, nextPlanned, weekStatus, coachLine, computeCard, compareComment, cardDetailHtml, shareCard, futCardHtml, cardTier, cardPos, cardTierLabel, startSession, cancelSession, friendCode, publishCard, loadFriends, get friends() { return friendsCache; } }; // pour le débogage / les tests
+window.CoachKillian = { get recipes() { return RECIPES; }, allRecipes, recipeById, analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill, sessionStreak, nextPlanned, weekStatus, coachLine, computeCard, compareComment, cardDetailHtml, shareCard, futCardHtml, cardTier, cardPos, cardTierLabel, startSession, cancelSession, friendCode, publishCard, loadFriends, get friends() { return friendsCache; } }; // pour le débogage / les tests
