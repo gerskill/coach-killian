@@ -3,13 +3,14 @@ window.FullBody = (() => {
   'use strict';
   const LIMIT = 90 * 60;
   const DAYS = 42;
+  const SET_REST = 90;
   const moves = [
-    { names: ['Goblet squat', 'Squat bulgare'], sets: 3, reps: '8–12', rest: 120, cue: 'Garde les pieds stables et descends avec contrôle.' },
-    { names: ['Développé couché haltères', 'Développé incliné haltères'], sets: 3, reps: '8–12', rest: 120, cue: 'Sur banc, garde les omoplates stables et contrôle la descente.' },
-    { names: ['Rowing haltère un bras', 'Rowing barre buste penché'], sets: 3, reps: '8–12', rest: 120, cue: 'Tire les coudes vers les hanches sans tourner le buste.' },
-    { names: ['Soulevé roumain haltères', 'Hip thrust barre'], sets: 2, reps: '8–12', rest: 120, cue: 'Genoux souples, recule les hanches et garde les haltères près des jambes. Remonte sans cambrer.' },
-    { names: ['Élévations latérales', 'Développé épaules haltères assis'], sets: 2, reps: '10–15', rest: 90, cue: 'Utilise une charge légère et évite de prendre de l’élan.' },
-    { names: ['Dead bug', 'Crunch'], sets: 2, reps: '8–12', rest: 60, cue: 'Sur le dos, genoux à 90°, tends lentement le bras et la jambe opposés sans creuser le bas du dos. Alterne.' }
+    { names: ['Goblet squat', 'Squat bulgare'], sets: 3, reps: '8–12', cue: 'Garde les pieds stables et descends avec contrôle.' },
+    { names: ['Développé couché haltères', 'Développé incliné haltères'], sets: 3, reps: '8–12', cue: 'Sur banc, garde les omoplates stables et contrôle la descente.' },
+    { names: ['Rowing haltère un bras', 'Rowing barre buste penché'], sets: 3, reps: '8–12', cue: 'Tire les coudes vers les hanches sans tourner le buste.' },
+    { names: ['Soulevé roumain haltères', 'Hip thrust barre'], sets: 2, reps: '8–12', cue: 'Genoux souples, recule les hanches et garde les haltères près des jambes. Remonte sans cambrer.' },
+    { names: ['Élévations latérales', 'Développé épaules haltères assis'], sets: 2, reps: '10–15', cue: 'Utilise une charge légère et évite de prendre de l’élan.' },
+    { names: ['Dead bug', 'Crunch'], sets: 2, reps: '8–12', cue: 'Sur le dos, genoux à 90°, tends lentement le bras et la jambe opposés sans creuser le bas du dos. Alterne.' }
   ];
   const alternatives = ['Pied arrière sur un banc, descends sans perdre l’équilibre.', 'Incline légèrement le banc, sans décoller le dos.',
     'Buste incliné et dos stable, tire la barre vers le ventre sans élan.', 'Haut du dos sur le banc, pousse dans les talons et arrête-toi en position neutre.',
@@ -28,14 +29,14 @@ window.FullBody = (() => {
     const alt = choices[i] === 1;
     const name = move.names[Number(alt)];
     const side = ['Squat bulgare', 'Rowing haltère un bras', 'Dead bug'].includes(name);
-    return { name, sets: move.sets, reps: move.reps + (side ? ' par côté' : ''), rest: move.rest,
+    return { name, sets: move.sets, reps: move.reps + (side ? ' par côté' : ''), rest: SET_REST,
       cue: alt ? alternatives[i] : move.cue, body: i === 5, seconds: side ? 120 : 60 };
   });
   function timeline(items) {
     const steps = prep.map(([name, cue, seconds, pause]) => ({ name, cue, seconds, pause, kind: 'warm' }));
     items.forEach((item, i) => {
       if (!item.body) steps.push({ name: item.name, cue: '6 à 8 répétitions faciles, à vide ou très léger. ' + item.cue,
-        seconds: item.seconds, pause: 60, kind: 'approach', i });
+        seconds: item.seconds, pause: SET_REST, kind: 'approach', i });
       for (let set = 1; set <= item.sets; set++) {
         const change = set === item.sets;
         steps.push({ name: item.name, cue: item.cue, kind: 'work', i, set, seconds: item.seconds,
@@ -123,8 +124,8 @@ window.FullBody = (() => {
       <p class="hint">Note la charge et les répétitions de chaque série pour le bilan. Même séance pendant six semaines. Garde environ 2 répétitions en réserve. Augmente les répétitions avant la charge, en conservant une technique stable.</p>
       <details><summary>Échauffement guidé · ${mmss(prep.reduce((n,x) => n+x[2]+x[3],0))}</summary>
       ${prep.map(([name,,sec,rest]) => `<p>${name} · ${mmss(sec)} puis ${rest} s de repos</p>`).join('')}
-      <p>Avant chaque mouvement chargé, fais une série légère puis récupère 1 min.</p></details>
-      <h3>Les 6 exercices</h3>
+      <p>Avant chaque mouvement chargé, fais une série légère puis récupère 1 min 30.</p></details>
+      <h3>Les 6 exercices</h3><p>1 min 30 de repos entre chaque série, y compris après la série légère.</p>
       ${plan.items.map((item,i) => {
         const last = lastPerf(item.name);
         return `<div class="fb-item"><b>${i+1}. ${esc(item.name)}</b>
@@ -136,6 +137,8 @@ window.FullBody = (() => {
   }
   const elapsed = draft => Math.max(0, Math.floor((Date.now() - draft.started) / 1000));
   const remaining = draft => Math.max(0, LIMIT - elapsed(draft));
+  // Respecte aussi le réglage en reprenant une séance créée en v27.
+  const pauseAfter = step => step.kind === 'approach' || (step.kind === 'work' && !step.change) ? SET_REST : step.pause;
   const label = step => step.kind === 'warm' ? 'Échauffement' : step.kind === 'approach' ? 'Série légère' : 'Série ' + step.set;
   const recorded = draft => draft.steps.filter(s => s.done && s.kind === 'work');
   function active(draft) {
@@ -163,7 +166,7 @@ window.FullBody = (() => {
           <label>Reps${item.reps.includes('côté') ? ' par côté' : ''}<input type="number" min="1" max="500" required step="1" inputmode="numeric" data-fb-field="r" value="${esc(step.r || '')}" placeholder="${esc(previous?.r || 'Reps')}"></label></div>` :
           btn('time', 'Chronométrer · ' + mmss(step.seconds))}
         ${btn('done', work ? 'Valider la série' : 'Étape terminée', 'success')}
-        <p class="hint">${next ? restLabel + ' · ' + mmss(step.pause) + ' puis ' + esc(next.name) : 'Dernière série · aucune pause ensuite'}</p>
+        <p class="hint">${next ? restLabel + ' · ' + mmss(pauseAfter(step)) + ' puis ' + esc(next.name) : 'Dernière série · aucune pause ensuite'}</p>
         ${btn('skip','Passer cette étape','ghost small')}`;
     }
     return header + content +
@@ -233,10 +236,10 @@ window.FullBody = (() => {
     step.done = !skip;
     draft.pos++;
     if (S.rest?.guided) stopRest();
-    if (!skip && step.pause) {
+    if (!skip && pauseAfter(step)) {
       const next = draft.steps[draft.pos];
       const kind = step.kind !== 'work' ? 'Échauffement' : step.change ? 'Changement' : 'Repos';
-      timer(step.pause, kind + ' · ' + next.name, 'pause');
+      timer(pauseAfter(step), kind + ' · ' + next.name, 'pause');
     }
     return true;
   }

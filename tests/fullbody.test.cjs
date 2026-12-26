@@ -66,10 +66,13 @@ test('durées et pauses pour toutes les combinaisons, y compris le dernier exerc
     assert.equal(steps.filter(s=>s.kind==='work').length,15);
     assert.equal(steps.filter(s=>s.kind==='approach').length,5);
     assert.equal(steps.filter(s=>s.pause===150).length,5);
+    assert.ok(items.every(item=>item.rest===90));
+    assert.ok(steps.filter(s=>s.kind==='approach'||(s.kind==='work'&&!s.change)).every(s=>s.pause===90));
+    assert.ok(steps.filter(s=>s.kind==='warm').every(s=>s.pause===30));
     assert.equal(steps.at(-1).pause,0);
     assert.ok(steps.slice(0,-1).every(s=>s.pause>0));
   }
-  console.log('Durée prévue en secondes',api.duration(api.exercises()));
+  assert.equal(api.duration(api.exercises()),4080);
 });
 
 test('parcours complet avec chronos automatiques, 15 séries enregistrées, repos le lendemain',()=>{
@@ -130,4 +133,17 @@ test('bilan conditionnel, variantes limitées aux progrès comparables du cycle'
   assert.deepEqual(Array.from(api.data().block.choices),[1,1,0,0,0,1]);
   assert.equal(api.schedule().number,2);
   assert.equal(run('S.workouts.length'),2);
+});
+
+test('séance v27 reprise avec 90 secondes de pause dès la prochaine série',()=>{
+  const {api,click,input,run,root}=setup();
+  click('start');
+  const steps=api.data().draft.steps;
+  steps[3].pause=60;
+  steps[4].pause=120;
+  for(let i=0;i<4;i++) click('done');
+  assert.equal(run('S.rest.total'),90);
+  assert.match(root.innerHTML,/Repos · 1:30/);
+  input('r','10');click('done');
+  assert.equal(run('S.rest.total'),90);
 });
