@@ -11,26 +11,7 @@
       ['Bas', 'Goblet squat', 'Hip thrust barre', 'Soulevé de terre roumain', 'Mollets debout']],
     custom: ['Sur mesure', ['Séance 1']]
   };
-  const variants = [
-    ['Pompes', 'chest'], ['Pompes serrées', 'triceps'], ['Squat libre', 'quadriceps'],
-    ['Pont fessier', 'glutes'], ['Mollets debout', 'calves'], ['Crunch', 'abdominals'],
-    ['Superman', 'lower back'], ['Pompes en V', 'shoulders'], ['Flexion des ischios au sol', 'hamstrings'],
-    ['Tirage vertical poulie', 'lats', 'Machine'], ['Rowing poulie', 'middle back', 'Machine'],
-    ['Presse à cuisses', 'quadriceps', 'Machine'], ['Leg curl', 'hamstrings', 'Machine'],
-    ['Presse pectorale', 'chest', 'Machine'], ['Extension triceps poulie', 'triceps', 'Machine'],
-    ['Curl poulie', 'biceps', 'Machine'], ['Soulevé roumain haltères', 'hamstrings', 'Haltères'],
-    ['Haussements d’épaules', 'traps', 'Haltères'], ['Flexion des poignets', 'forearms', 'Haltères']
-  ];
-  function equipment(id) {
-    if (/Pullup|Hanging/.test(id)) return 'Barre de traction';
-    if (/Dips/.test(id)) return 'Barres parallèles';
-    if (/Dumbbell|Hammer|Lateral|Goblet/.test(id)) return 'Haltères';
-    return 'Barre';
-  }
-  const library = [
-    ...EXERCISES.filter(item => item.id !== 'Plank').map(item => ({ ...item, gear: equipment(item.id) })),
-    ...variants.map(([name, muscle, gear = 'Sans matériel']) => ({ name, prim: [muscle], gear }))
-  ];
+  const library = EXERCISES.filter(item => item.id !== 'Plank');
   const find = name => library.find(item => item.name === name);
   const gears = ['Tout', ...new Set(library.map(item => item.gear))];
   const modes = { normal: 'Classique', pair: 'Superset → suivant', drop: 'Drop set' };

@@ -106,10 +106,45 @@
 #fullBody progress { width:100%; accent-color:var(--accent); height:8px }
 #fullBody h3 { margin:12px 0 8px }
 #fullBody .fb-notice { padding:12px; border-radius:12px; background:var(--card2) }
-#fullBody summary, #otherTraining>summary { padding:8px 0; font-weight:650 }
+#fullBody summary, #exerciseLibrary>summary { padding:8px 0; font-weight:650 }
 #otherTraining>.card, #otherTraining .tl-shell { margin-top:10px }
 #restBar .rest-txt span { white-space:normal; line-height:1.15 }
 @media(max-width:420px) {
   #restBar button { min-width:38px; padding:3px }
   #restBar { padding-inline:8px; gap:4px }
+}
+
+/* Parcours du jour et bibliothèque de consultation */
+#fullBody .fb-eyebrow, #fullBody .fb-warm li {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+#fullBody .fb-eyebrow { font-size:.85rem; color:var(--muted); margin-bottom:7px; flex-wrap:wrap }
+#fullBody .fb-eyebrow b { color:var(--text) }
+#fullBody .fb-num {
+  display:inline-grid; place-items:center; width:25px; height:25px; border-radius:50%;
+  font-size:.85rem; color:#fff; background:#185665; flex-shrink:0;
+}
+#fullBody .fb-warm { list-style:none; padding:0; margin:0; font-size:.94rem }
+#fullBody .fb-warm li { padding:7px 0; border-bottom:1px solid var(--line) }
+#fullBody .fb-warm b { font-variant-numeric:tabular-nums }
+#fullBody .fb-item { grid-template-columns:1fr auto; align-items:center; column-gap:8px }
+#fullBody .fb-item>:not(button) { grid-column:1 }
+#fullBody .fb-item .btn { grid-column:2; grid-row:1/3; font-size:.8rem; padding-inline:10px }
+#fullBody .fb-assist { display:flex; align-items:center; gap:8px; margin-block:10px }
+#fullBody .fb-assist input { width:20px; height:20px; margin:0 }
+#exerciseLibrary summary { font-weight:700; font-size:1.05rem }
+#exerciseLibrary summary small { font-weight:400 }
+#exerciseQuery { width:100%; font-size:1rem; margin-block:6px }
+#exLibChips { flex-wrap:wrap; margin-bottom:10px }
+#exLib button {
+  display:flex; width:100%; background:none; border:0; text-align:left; padding:0;
+  align-items:center; gap:10px; font:inherit; color:inherit; cursor:pointer;
+}
+#exLib .e-main { display:grid; gap:3px; flex:1; white-space:normal }
+#exLib .e-sub { white-space:normal }
+#exLib .ex-guide { display:grid; place-items:center; color:var(--muted); background:var(--card2) }
+#exLib .ex-guide svg { width:24px; height:24px }
+@media(max-width:370px) {
+  #fullBody .fb-item { display:flex; flex-direction:column; align-items:start }
+  #exLib .ex-thumb { width:42px; flex-basis:42px }
 }

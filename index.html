@@ -216,8 +216,8 @@
   <!-- ENTRAÎNEMENT -->
   <section class="view" id="view-train">
     <section id="fullBody" class="card" aria-label="Cycle full body"></section>
-    <details id="otherTraining" class="card">
-      <summary>Autres programmes</summary>
+    <div id="otherTraining" hidden>
+      <button class="btn ghost block" id="backToGuided">← Retour à la séance guidée</button>
       <div id="trainingLab"></div>
     <div class="card">
       <div class="card-head">
@@ -232,17 +232,20 @@
       <div id="sessionExercises"></div>
       <button class="btn block success" id="finishSession">✓ Séance terminée</button>
     </div>
-    </details>
-    <div class="card">
-      <h2>Bibliothèque d'exercices</h2>
-      <p class="hint">Photos du début et de la fin du mouvement, technique et muscles. Les mouvements du cycle sont signalés par « Full body ».</p>
+    </div>
+    <details class="card" id="exerciseLibrary">
+      <summary>Bibliothèque d’exercices <small>· Facultatif</small></summary>
+      <p class="hint">Ces fiches sont à consulter. Tu n’as aucune série à ajouter à ta séance.</p>
+      <input id="exerciseQuery" type="search" placeholder="Ex. curl, dips, tractions…" aria-label="Rechercher un exercice">
       <div class="chips" id="exLibChips">
+        <button class="chip" data-g="home">Mon matériel</button><button class="chip" data-g="curl">Curls</button><button class="chip" data-g="db">Haltères</button><button class="chip" data-g="band">Élastique</button>
         <button class="chip active" data-g="all">Tous</button><button class="chip" data-g="Pectoraux">Pecs</button><button class="chip" data-g="Dos">Dos</button>
         <button class="chip" data-g="Jambes">Jambes</button><button class="chip" data-g="Épaules">Épaules</button><button class="chip" data-g="Bras">Bras</button><button class="chip" data-g="Abdos">Abdos</button>
       </div>
+      <small id="exerciseCount" role="status"></small>
       <ul class="results" id="exLib"></ul>
-    </div>
-    <div class="card">
+    </details>
+    <div class="card" id="workoutHistory">
       <h2>Historique des séances</h2>
       <ul class="entries" id="sessionHistory"></ul>
     </div>
@@ -297,7 +300,8 @@
       <h2>Mon tableau de bord</h2>
       <label>Niveau<select id="level"><option value="beginner">Débutant · guidé</option><option value="regular">Intermédiaire</option><option value="advanced">Avancé · indicateurs détaillés</option></select></label>
       <div id="moduleChoices"></div>
-      <p class="hint" id="appVersion">Coach Killian · v28</p>
+      <button id="openFreeTraining" class="btn ghost block mt8">Programmes libres et ancien mode A/B</button>
+      <p class="hint" id="appVersion">Coach Killian · v29</p>
       <button id="checkRelease" class="btn ghost block mt8">Vérifier les mises à jour</button>
       <p id="releaseStatus" role="status" class="hint"></p>
     </div>

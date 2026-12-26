@@ -2,7 +2,7 @@
   'use strict';
 
   const actions = [
-    ['Ma prochaine séance', 'Aide-moi à préparer ma séance full body fixe. Je garde les mêmes mouvements pendant six semaines, un jour sur deux, en 90 minutes maximum, échauffement et pauses compris. Demande mon matériel et respecte la séance prévue.'],
+    ['Ma prochaine séance', 'Aide-moi à préparer ma séance full body fixe. Je garde les mêmes mouvements pendant six semaines, un jour sur deux, en 90 minutes maximum, échauffement et pauses compris. Respecte la séance polyarticulaire prévue et ses pauses de 90 secondes entre séries. Matériel disponible : banc, haltères, barre de traction, barres de dips et élastique de résistance inconnue.'],
     ['Plan sur 7 jours', 'Organise mes sept prochains jours avec la même séance full body un jour sur deux. Préserve au moins un jour de repos entre deux séances, y compris après un report.'],
     ['Technique', 'Demande quel exercice je souhaite améliorer. Explique le placement, le mouvement, trois erreurs courantes et une variante plus simple.'],
     ['Passer un palier', 'Demande mes dernières séries et mon ressenti avant de proposer une progression graduelle sur deux semaines, avec des critères pour alléger.'],

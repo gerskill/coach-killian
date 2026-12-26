@@ -1818,6 +1818,53 @@ const EXERCISES = [
     tech: ['Appui sur les avant-bras et la pointe des pieds, coudes sous les épaules.', 'Corps bien droit de la tête aux talons : ni fesses en l\u2019air, ni dos creusé.',
       'Serre les abdos et les fessiers et respire normalement. Tiens le plus longtemps possible.'] }
 ];
+function photoEquipment(id) {
+  if (id === 'Split_Squat_with_Dumbbells' || id === 'Dumbbell_Bench_Press' || id === 'One-Arm_Dumbbell_Row') return 'Banc et haltères';
+  if (/V-Bar/.test(id)) return 'Poignées parallèles';
+  if (/Pullup|Hanging/.test(id)) return 'Barre de traction';
+  if (/Dips/.test(id)) return 'Barres parallèles';
+  if (/Incline/.test(id)) return 'Banc inclinable et haltères';
+  if (/Dumbbell|Hammer|Lateral|Goblet/.test(id)) return 'Haltères';
+  return id === 'Plank' ? 'Sans matériel' : 'Barre';
+}
+for (const item of EXERCISES) item.gear = photoEquipment(item.id);
+// Les fiches sans photos ont leur propre mode de lecture et fonctionnent hors ligne.
+for (const [id, name, grp, muscle, gear, tech] of [
+  ["Band_Bayesian", "Curl Bayesian à l’élastique", "Bras", "biceps", "Élastique", ["Vérifie la bande et sa notice. Il faut un ancrage bas fixe prévu pour cet usage. Sans cet ancrage, choisis le curl haltères.", "Dos à l’ancrage, tiens la bande dans une main, paume vers l’avant. Garde le coude légèrement derrière le buste, sans forcer l’épaule.", "Fléchis le coude sans avancer le bras. Reviens lentement puis change de côté."]],
+  ["Curl_Alternating", "Curl alterné haltères", "Bras", "biceps", "Haltères", ["Debout, tiens un haltère dans chaque main, coudes près du buste.", "Monte un côté en tournant la paume vers toi. Redescends avant de changer de bras."]],
+  ["Curl_Incline", "Curl incliné haltères", "Bras", "biceps", "Banc inclinable et haltères", ["Si ton banc est réglable, incline et verrouille le dossier. Garde le dos en appui, bras relâchés de chaque côté.", "Fléchis les coudes sans avancer les épaules. Redescends en contrôle."]],
+  ["Curl_Concentration", "Curl concentration", "Bras", "biceps", "Banc et haltère", ["Assis, pieds écartés, cale le haut du bras contre l’intérieur de la cuisse.", "Ramène l’haltère vers l’épaule sans bouger le coude puis redescends doucement."]],
+  ["Curl_Reverse", "Curl inversé haltères", "Bras", "biceps", "Haltères", ["Tiens les haltères paumes vers le bas, poignets droits, charge légère.", "Plie les coudes en gardant les bras fixes. Descends lentement."]],
+  ["Curl_Zottman", "Curl Zottman", "Bras", "biceps", "Haltères", ["Monte les haltères paumes vers le haut, coudes près du corps.", "En haut, tourne progressivement les paumes vers le bas, puis redescends lentement et reprends la prise initiale."]],
+  ["Curl_Band", "Curl debout à l’élastique", "Bras", "biceps", "Élastique", ["Si la notice le permet, place le milieu de la bande intacte sous tes deux pieds et tiens les extrémités fermement.", "Garde les coudes près du corps et fléchis-les sans élan. Accompagne le retour."]],
+  ["DB_Reverse_Lunge", "Fentes arrière haltères", "Jambes", "quadriceps", "Haltères", ["Debout, pieds écartés à largeur du bassin, fais un pas vers l’arrière. Apprends le mouvement sans poids.", "Fléchis les deux genoux en gardant le pied avant à plat. Pousse sur ce pied pour revenir puis alterne."]],
+  ["DB_Split", "Fentes statiques haltères", "Jambes", "quadriceps", "Haltères", ["Place un pied devant l’autre, avec assez de largeur pour garder l’équilibre.", "Fléchis les deux jambes puis remonte sans déplacer les pieds. Change de jambe."]],
+  ["DB_Press", "Développé épaules debout haltères", "Épaules", "shoulders", "Haltères", ["Debout, pieds stables et abdos engagés, place les haltères au niveau des épaules.", "Pousse vers le haut sans creuser le dos, puis redescends avec contrôle."]],
+  ["DB_Row", "Rowing deux haltères", "Dos", "middle back", "Haltères", ["Genoux souples, pousse les hanches en arrière et penche le buste, dos stable.", "Tire les coudes vers les hanches puis redescends les haltères sans élan."]],
+  ["Pullup_Pronated", "Tractions pronation", "Dos", "lats", "Barre de traction", ["Vérifie que la barre est fixe. Prends-la à largeur d’épaules, paumes vers l’avant.", "Tire les coudes vers le bas sans te balancer. Redescends lentement. Tu peux t’aider des pieds sur un support fixe et stable."]],
+  ["Pullup_Chin", "Tractions supination", "Dos", "lats", "Barre de traction", ["Sur une barre fixe, place tes mains à largeur d’épaules, paumes vers toi.", "Monte sans élan, puis redescends en contrôle. Utilise un appui stable sous les pieds si nécessaire."]],
+  ["Dips_Supported", "Dips avec appui des pieds", "Pectoraux", "chest", "Barres parallèles", ["Utilise deux barres stables assez basses pour garder les pieds au sol.", "Fléchis les coudes dans une amplitude confortable, puis pousse en t’aidant des jambes."]],
+  ["DB_Romanian", "Soulevé roumain haltères", "Jambes", "hamstrings", "Haltères", ["Debout, garde les haltères près des cuisses et les genoux légèrement fléchis.", "Recule les hanches en gardant le dos stable. Remonte en poussant les hanches vers l’avant."]],
+  ["DB_Shrug", "Haussements d’épaules", "Dos", "traps", "Haltères", ["Tiens les haltères le long du corps, bras tendus.", "Monte puis abaisse les épaules sans les enrouler."]],
+  ["DB_Wrist", "Flexion des poignets", "Bras", "forearms", "Haltères", ["Assis, pose les avant-bras sur les cuisses, paumes en haut et poignets libres.", "Avec une charge légère, fléchis les poignets puis reviens lentement."]],
+  ["Pushup", "Pompes", "Pectoraux", "chest", "Sans matériel", ["Mains sous les épaules ou un peu plus larges, corps aligné.", "Plie les coudes pour descendre la poitrine puis repousse le sol."]],
+  ["Pushup_Close", "Pompes serrées", "Bras", "triceps", "Sans matériel", ["Place les mains sous les épaules et garde le corps aligné.", "Descends en gardant les coudes près du buste puis repousse le sol."]],
+  ["Squat_Free", "Squat libre", "Jambes", "quadriceps", "Sans matériel", ["Pieds stables, plie les hanches et les genoux en gardant les talons au sol.", "Remonte sans laisser les genoux rentrer."]],
+  ["Bridge", "Pont fessier", "Jambes", "glutes", "Sans matériel", ["Sur le dos, genoux pliés et pieds au sol, pousse sur tes talons.", "Monte le bassin jusqu’à aligner cuisses et tronc, sans cambrer, puis redescends."]],
+  ["Calf", "Mollets debout", "Jambes", "calves", "Sans matériel", ["Prends un appui fixe pour garder l’équilibre.", "Monte sur la pointe des pieds puis redescends lentement."]],
+  ["Abs_Crunch", "Crunch", "Abdos", "abdominals", "Sans matériel", ["Sur le dos, jambes pliées et pieds au sol, croise les bras sur la poitrine.", "Expire et décolle légèrement les épaules sans tirer sur la nuque."]],
+  ["Abs_Bug", "Dead bug", "Abdos", "abdominals", "Sans matériel", ["Sur le dos, bras en l’air et genoux à 90°, garde le bassin stable.", "Tends lentement un bras et la jambe opposée sans creuser le dos. Alterne."]],
+  ["Superman", "Superman", "Dos", "lower back", "Sans matériel", ["À plat ventre, garde la tête dans l’axe du dos.", "Soulève légèrement un bras et la jambe opposée puis repose et alterne."]],
+  ["Pike", "Pompes en V", "Épaules", "shoulders", "Sans matériel", ["Mains et pieds au sol, monte les hanches pour former un V inversé.", "Plie les coudes sans poser la tête au sol puis repousse lentement."]],
+  ["Hamstring", "Flexion des ischios au sol", "Jambes", "hamstrings", "Sans matériel", ["Allongé sur le ventre, garde le bassin au sol.", "Ramène les talons vers les fesses puis reviens doucement."]],
+  ["Pulldown", "Tirage vertical poulie", "Dos", "lats", "Machine", ["Assis, cuisses calées, tire la barre vers le haut de la poitrine.", "Laisse les bras remonter sans lâcher la tension."]],
+  ["Cable_Row", "Rowing poulie", "Dos", "middle back", "Machine", ["Assis, buste stable, tire la poignée vers le ventre.", "Accompagne son retour sans arrondir le dos."]],
+  ["Press_Legs", "Presse à cuisses", "Jambes", "quadriceps", "Machine", ["Règle le siège et les sécurités, garde le bassin contre le dossier.", "Fléchis les jambes puis pousse sans verrouiller les genoux."]],
+  ["Leg_Curl", "Leg curl", "Jambes", "hamstrings", "Machine", ["Aligne les genoux avec l’axe de la machine.", "Plie les genoux puis contrôle le retour."]],
+  ["Press_Chest", "Presse pectorale", "Pectoraux", "chest", "Machine", ["Règle les poignées à hauteur de poitrine.", "Pousse devant toi puis ramène lentement les coudes."]],
+  ["Tri_Cable", "Extension triceps poulie", "Bras", "triceps", "Machine", ["Face à la poulie haute, garde les coudes au corps.", "Pousse vers le bas puis laisse remonter les avant-bras."]],
+  ["Curl_Cable", "Curl poulie", "Bras", "biceps", "Machine", ["Face à la poulie basse, prends la poignée paumes vers le haut.", "Plie les coudes sans balancer le buste puis redescends."]]
+]) EXERCISES.push({id, name, grp, prim: [muscle], sec: [], gear, tech, textOnly: true});
 const exById = id => EXERCISES.find(e => e.id === id);
 const exByName = name => EXERCISES.find(e => e.name === name);
 const exImg = (e, i) => `exercises/${e.id}/${i}.jpg`;
@@ -1832,6 +1879,13 @@ function exInProgram(e) {
 function openExercise(id, img = 0) {
   const e = exById(id); if (!e) return;
   const prog = exInProgram(e);
+  if (e.textOnly) {
+    openSheet(`<h3>${esc(e.name)}</h3><p class="hint">${esc(e.gear)} · ${prog.length ? 'Dans ton programme' : 'Fiche facultative'}</p>
+      <p class="ex-mus">${exMuscleLine(e)}</p><h4>Technique</h4>
+      <ol class="steps">${e.tech.map(line => `<li>${esc(line)}</li>`).join('')}</ol>
+      <button class="btn ghost block r-close" data-close>Fermer</button>`);
+    return;
+  }
   openSheet(`<h3>${esc(e.name)}</h3>
     <p class="hint">${esc(e.grp)}${prog.length ? ` · dans ta séance ${prog.join(' et ')}` : ''}</p>
     <div class="exv-seg seg" id="exvSeg"><button data-exi="0" class="${img === 0 ? 'active' : ''}">Début</button><button data-exi="1" class="${img === 1 ? 'active' : ''}">Fin</button></div>
@@ -1860,14 +1914,33 @@ function openExercise(id, img = 0) {
   $('#exvImg').onclick = () => { stop(); set(1 - cur); };
 }
 let exLibGroup = 'all';
+const searchExercise = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/bayas[ai]n|bayesan|bayasian|bayesien/g,'bayesian');
+function filterExercises(group, query) {
+  const words = searchExercise(query).trim().split(/\s+/);
+  return EXERCISES.filter(e => {
+    const gear = searchExercise(e.gear);
+    const matches = group === 'all' || e.grp === group ||
+      (group === 'home' && !['Barre','Machine','Poignées parallèles','Banc inclinable et haltères'].includes(e.gear)) ||
+      (group === 'curl' && e.prim.includes('biceps') && e.name.startsWith('Curl')) ||
+      (group === 'db' && gear.includes('haltere')) || (group === 'band' && gear.includes('elastique'));
+    const haystack = searchExercise([e.name,e.gear,e.grp,...musclesFr(e.prim)].join(' '));
+    return matches && words.every(word => haystack.includes(word));
+  });
+}
 function renderExLib() {
-  $$('#exLibChips .chip').forEach(c => c.classList.toggle('active', c.dataset.g === exLibGroup));
-  const list = EXERCISES.filter(e => exLibGroup === 'all' || e.grp === exLibGroup);
+  $$('#exLibChips .chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.g === exLibGroup);
+    c.setAttribute('aria-pressed', String(c.dataset.g === exLibGroup));
+  });
+  const list = filterExercises(exLibGroup, $('#exerciseQuery').value || '');
+  const current = new Set(window.FullBody?.schedule().items.map(item => item.name));
+  $('#exerciseCount').textContent = list.length ? list.length + (list.length === 1 ? ' fiche' : ' fiches') : 'Aucun résultat. Essaie le filtre Tous ou une autre recherche.';
   $('#exLib').innerHTML = list.map(e => {
-    const prog = exInProgram(e);
-    return `<li data-exo="${e.id}"><img class="ex-thumb" src="${exImg(e, 0)}" alt="" loading="lazy">
-      <div class="e-main"><div class="e-name">${esc(e.name)}</div><div class="e-sub">${esc(cap(musclesFr(e.prim).join(', ')))}${e.sec.length ? ' · ' + esc(musclesFr(e.sec).slice(0, 3).join(', ')) : ''}</div></div>
-      ${prog.length ? `<span class="badge">${prog.join(' ')}</span>` : ''}</li>`;
+    const icon = e.textOnly ? '<span class="ex-thumb ex-guide" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>' :
+      `<img class="ex-thumb" src="${exImg(e, 0)}" alt="" loading="lazy">`;
+    return `<li><button type="button" data-exo="${e.id}">${icon}
+      <span class="e-main"><span class="e-name">${esc(e.name)}</span><span class="e-sub">${esc(cap(musclesFr(e.prim).join(', ')))} · ${esc(e.gear)}</span></span>
+      ${current.has(e.name) ? '<span class="badge">Cycle</span>' : ''}<span aria-hidden="true">›</span></button></li>`;
   }).join('');
 }
 
@@ -1909,7 +1982,7 @@ function sessionSeconds(type, draft, onlyLeft) {
   return Math.max(0, t);
 }
 const hmin = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
-const setTxt = s => (s.w ? `${String(s.w).replace('.', ',')} kg×${s.r}` : `${s.r} reps`);
+const setTxt = s => s.assisted ? s.r + ' reps assistées' : (s.w ? `${String(s.w).replace('.', ',')} kg×${s.r}` : `${s.r} reps`);
 /* ---------- 🔥 Semaine, séance active, carte coach, amis ---------- */
 const WD_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const ATTRS = ['PEC', 'DOS', 'JAM', 'EPA', 'BRAS', 'REG'];
@@ -2102,7 +2175,7 @@ function cancelSession() {
 function renderSessSticky() {
   const el = $('#sessSticky'); if (!el) return;
   const on = sessStarted(), train = $('#view-train')?.classList.contains('active');
-  if (window.FullBody?.data().draft || (!on && (!train || !$('#otherTraining')?.open))) {
+  if (window.FullBody?.data().draft || $('#otherTraining')?.hidden || !train) {
     el.hidden = true; document.body.classList.remove('sess-on', 'sess-pad'); return;
   }
   el.hidden = false; document.body.classList.toggle('sess-on', on && train); document.body.classList.toggle('sess-pad', train);
@@ -2687,8 +2760,8 @@ function renderTrain() {
   $('#sessionTitle').textContent = `Full body ${d.type}`;
   $$('#sessionSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === d.type));
   $('#sessionHint').textContent = lw
-    ? `Dernière séance : ${lw.labTitle || lw.type} (${dateLabel(lw.date).toLowerCase()}). Séance conseillée : ${sug}.`
-    : 'Première séance : on commence par la A. Ensuite tu alternes A / B, un jour sur deux.';
+    ? `Dernière séance : ${lw.labTitle || lw.type} (${dateLabel(lw.date).toLowerCase()}). Mode libre hors cycle.`
+    : 'Ancien programme facultatif. Reviens à la séance guidée pour suivre ton cycle.';
   { const w = d.warm || {}, warmLeft = (w.skip || (w.done || []).length >= warmupPlan(d.type).items.length) ? 0 : warmupSeconds();
     const total = warmupSeconds() + sessionSeconds(d.type), left = warmLeft + sessionSeconds(d.type, d, true);
     let el = $('#sessionDur'); if (!el) { el = document.createElement('p'); el.id = 'sessionDur'; el.className = 'sess-dur'; $('#sessionHint').after(el); }
@@ -3779,11 +3852,17 @@ function closeSheet() {
 }
 
 /* ---------- Navigation ---------- */
+function openFreeTraining() {
+  if (window.FullBody?.data().draft) return toast('Termine ta séance guidée avant de passer au mode libre.');
+  $('#otherTraining').hidden = false;
+  show('train');
+}
 function show(view) {
+  if (view !== 'train') $('#otherTraining').hidden = true;
   if (syncPendingRender) { syncPendingRender = false; renderAll(); }
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
-  $('#datenav').style.visibility = (view === 'today' || view === 'add' || view === 'train' || (view === 'recipes' && recipeMode !== 'courses')) ? 'visible' : 'hidden';
+  $('#datenav').style.visibility = (view === 'today' || view === 'add' || (view === 'recipes' && recipeMode !== 'courses')) ? 'visible' : 'hidden';
   if (view === 'train') renderTrain();
   if (view === 'progress') { renderProgress(); if (sbSession) loadFriends().then(() => { renderFriends(); renderPlayerCard(); }); }
   renderSessSticky(); renderRest();
@@ -3888,7 +3967,9 @@ function bind() {
   bindSync();
   $('#syncDot').onclick = () => show('settings');
 
-  $('#otherTraining').addEventListener('toggle', renderSessSticky);
+  $('#openFreeTraining').onclick = openFreeTraining;
+  $('#backToGuided').onclick = () => { $('#otherTraining').hidden = true; show('train'); };
+  $('#exerciseQuery').oninput = renderExLib;
   $('#sessionSeg').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === S.draft.type) return;
     const filled = S.draft.ex.some(x => x.sets.some(s => s.r !== '' || s.w !== ''));

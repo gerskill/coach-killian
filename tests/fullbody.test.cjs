@@ -72,7 +72,7 @@ test('durées et pauses pour toutes les combinaisons, y compris le dernier exerc
     assert.equal(steps.at(-1).pause,0);
     assert.ok(steps.slice(0,-1).every(s=>s.pause>0));
   }
-  assert.equal(api.duration(api.exercises()),4080);
+  assert.equal(api.duration(api.exercises()),4140);
 });
 
 test('parcours complet avec chronos automatiques, 15 séries enregistrées, repos le lendemain',()=>{
@@ -146,4 +146,39 @@ test('séance v27 reprise avec 90 secondes de pause dès la prochaine série',()
   assert.match(root.innerHTML,/Repos · 1:30/);
   input('r','10');click('done');
   assert.equal(run('S.rest.total'),90);
+});
+
+test('un seul départ et les mouvements polyarticulaires du jour dans le bon ordre',()=>{
+  const {run,api,root,click}=setup();
+  assert.equal(root.innerHTML.match(/data-fb="start"/g).length,1);
+  assert.ok(root.innerHTML.indexOf('Marche active')<root.innerHTML.indexOf('Goblet squat'));
+  assert.doesNotMatch(root.innerHTML,/curl|data-fb-field|séance A/i);
+  assert.deepEqual(Array.from(api.exercises(),x=>x.name),['Goblet squat','Développé couché haltères','Rowing haltère un bras','Fentes arrière haltères','Développé épaules debout haltères','Tractions pronation']);
+  assert.ok(run("window.FullBody.exercises().every(e=>exByName(e.name))"));
+  click('start');
+  assert.ok(run("$('#exerciseLibrary').hidden && $('#otherTraining').hidden && $('#workoutHistory').hidden"));
+  click('cancel');
+  assert.ok(run("!$('#exerciseLibrary').hidden && $('#otherTraining').hidden"));
+});
+
+test('recherche des curls, filtres de matériel et fiches uniques',()=>{
+  const {run}=setup();
+  assert.ok(run("new Set(EXERCISES.map(e=>e.name)).size === EXERCISES.length"));
+  assert.ok(run("new Set(EXERCISES.map(e=>e.id)).size === EXERCISES.length"));
+  assert.ok(run("EXERCISES.every(e=>e.tech.length>=2 && e.gear)"));
+  assert.equal(run("filterExercises('all','curl bayasan')[0].name"),'Curl Bayesian à l’élastique');
+  assert.ok(run("filterExercises('curl','').length >= 9"));
+  assert.ok(run("filterExercises('home','dips').length >= 2"));
+  assert.equal(run("filterExercises('home','poulie').length"),0);
+  assert.ok(run("filterExercises('db','curl').some(e=>e.name.includes('Zottman'))"));
+  assert.ok(run("filterExercises('band','bayesian').length === 1"));
+});
+
+test('ne compare pas tractions assistées et libres pour changer le programme',()=>{
+  const {api}=setup();
+  const item=api.exercises().at(-1);
+  const sample=(date,r,assisted)=>({date,ex:[{name:item.name,sets:[{r,assisted},{r,assisted}]}]});
+  const a=sample('2026-12-28',5,false);
+  assert.equal(api.comparison(item,[a,sample('2026-12-30',7,true)]).improved,false);
+  assert.equal(api.comparison(item,[a,sample('2026-12-30',7,false)]).improved,true);
 });
