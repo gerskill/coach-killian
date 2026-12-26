@@ -27,7 +27,8 @@ test('jus enregistré, ingrédients et liste de courses multipliables', () => {
     "addRecipeToShop(juice, 3); [juice.cat, recipeMacros(juice).kcal, recipeHasMacros(juice), C.items.find(i => i.k === 'carottes').qty, C.items.find(i => i.k === 'betterave').qty, C.items.find(i => i.k === 'gingembre-frais').qty, C.items.find(i => i.k === 'curcuma').qty, C.items.find(i => i.k === 'citron').qty, BASE_FOODS.some(f => f.name === 'Gingembre en poudre')]", context);
   assert.deepEqual(Array.from(result), ['jus', 103, true, '450 g', '300 g', '24 g', '6 g', '2 citrons', true]);
   assert.match(read('index.html'), /data-rc="jus"/);
-  assert.match(read('sw.js'), /coach-killian-v26/);
+  const version = read('index.html').match(/Coach Killian · (v\d+)/)[1];
+  assert.ok(read('sw.js').includes('coach-killian-' + version));
 });
 
 test('migration ajoute le jus une fois et préserve les repas existants', () => {

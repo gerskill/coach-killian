@@ -215,7 +215,10 @@
 
   <!-- ENTRAÎNEMENT -->
   <section class="view" id="view-train">
-    <div id="trainingLab"></div>
+    <section id="fullBody" class="card" aria-label="Cycle full body"></section>
+    <details id="otherTraining" class="card">
+      <summary>Autres programmes</summary>
+      <div id="trainingLab"></div>
     <div class="card">
       <div class="card-head">
         <h2 id="sessionTitle">Séance du jour</h2>
@@ -229,9 +232,10 @@
       <div id="sessionExercises"></div>
       <button class="btn block success" id="finishSession">✓ Séance terminée</button>
     </div>
+    </details>
     <div class="card">
       <h2>Bibliothèque d'exercices</h2>
-      <p class="hint">Photos du début et de la fin du mouvement, technique et muscles. A / B = dans ta séance.</p>
+      <p class="hint">Photos du début et de la fin du mouvement, technique et muscles. Les mouvements du cycle sont signalés par « Full body ».</p>
       <div class="chips" id="exLibChips">
         <button class="chip active" data-g="all">Tous</button><button class="chip" data-g="Pectoraux">Pecs</button><button class="chip" data-g="Dos">Dos</button>
         <button class="chip" data-g="Jambes">Jambes</button><button class="chip" data-g="Épaules">Épaules</button><button class="chip" data-g="Bras">Bras</button><button class="chip" data-g="Abdos">Abdos</button>
@@ -293,7 +297,7 @@
       <h2>Mon tableau de bord</h2>
       <label>Niveau<select id="level"><option value="beginner">Débutant · guidé</option><option value="regular">Intermédiaire</option><option value="advanced">Avancé · indicateurs détaillés</option></select></label>
       <div id="moduleChoices"></div>
-      <p class="hint" id="appVersion">Coach Killian · v26</p>
+      <p class="hint" id="appVersion">Coach Killian · v27</p>
       <button id="checkRelease" class="btn ghost block mt8">Vérifier les mises à jour</button>
       <p id="releaseStatus" role="status" class="hint"></p>
     </div>
@@ -407,6 +411,7 @@
 </div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="fullbody.js"></script>
 <script src="app.js"></script>
 <script src="nutrition.js"></script>
 <script src="training.js"></script>

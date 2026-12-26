@@ -4,10 +4,17 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v26** · cache du service worker **`coach-killian-v26`**
+- **Version actuelle :** appli **v27** · cache du service worker **`coach-killian-v27`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v27
+
+- Dans Séance, le programme principal garde les mêmes six mouvements pendant 42 jours à partir de la première séance enregistrée. Le calendrier prévoit 21 séances. En cas de décalage, la séance suivante respecte un jour de repos après la dernière séance réalisée.
+- Environ 1 h 09 avec échauffement, séries légères, 15 séries de travail et pauses. Les pauses démarrent à la validation de chaque étape. À 90 minutes, la séance s’arrête et les séries validées restent à enregistrer.
+- Au bilan, la première et la dernière séance comparables déterminent les variantes proposées. Pour chaque mouvement, il faut toutes les séries à charge uniforme dans chaque séance, et une hausse de charge ou du total des répétitions sans baisse de l’autre indicateur. Pour les abdos, seules les répétitions comptent. On peut conserver les exercices.
+- Les anciennes séances et l’éditeur restent disponibles dans Séance → Autres programmes.
 
 ## Nouveautés v26
 
@@ -38,7 +45,7 @@ L’appli est le carnet de suivi de Killian :
 - prise de masse, profil ectomorphe ;
 - poids de départ **64 kg**, objectif **75 kg** (modifiables dans Réglages) ;
 - objectifs nutritionnels par défaut : **3 150 kcal**, **145 g de protéines**, **440 g de glucides**, **85 g de lipides** par jour (`DEFAULT_GOALS` dans `app.js`) ;
-- programme **full body A/B**, alterné, **un jour sur deux** (environ 3 séances par semaine), à domicile ;
+- programme **full body fixe**, **un jour sur deux** pendant six semaines, à domicile ;
 - prise de poids visée : **+0,25 à +0,5 kg par semaine** (rappel affiché dans Progrès).
 
 Les objectifs se changent dans **Réglages → Objectifs du jour**.
@@ -114,7 +121,7 @@ L’onglet **Recettes** a trois sous-onglets : **Recettes | Courses | Frigo**.
 
 **Frigo** — 1 à 3 photos du frigo, du placard ou des produits, plus un champ « J’ai aussi… ». L’assistant détecte les ingrédients (modifiables), puis propose 2 ou 3 recettes prise de masse, en tenant compte des goûts et de ce qu’il reste à manger dans la journée. Actions : ajouter au jour, enregistrer dans Mes recettes, envoyer les ingrédients manquants vers les courses.
 
-### Séances A/B, échauffement, minuteur, durée
+### Autres programmes → Séances A/B, échauffement, minuteur, durée
 
 La séance suivante est l’autre lettre que la dernière enregistrée (A puis B, etc.).
 
@@ -188,10 +195,11 @@ Pas de bundler. Ouvrir `index.html` via un petit serveur HTTP suffit (le service
 ```
 coach-killian/
 ├── index.html              structure des 6 vues, icônes SVG, feuilles (bottom sheets)
-├── app.js                  toute la logique métier
+├── app.js                  logique principale et journal partagé
+├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v26
+├── sw.js                   service worker, cache coach-killian-v27
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels

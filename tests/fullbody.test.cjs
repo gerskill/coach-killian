@@ -1,0 +1,133 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+function setup() {
+  const nodes = {};
+  const querySelector = selector => selector.includes(':invalid') ? null :
+    nodes[selector] ||= { querySelector, scrollIntoView() {}, classList: { contains: () => false, remove() {} } };
+  const context = vm.createContext({
+    window:{}, location:{ hash:'' }, document:{querySelector,body:querySelector('body')}, navigator:{},
+    localStorage:{getItem:()=>null}, console, confirm:()=>true, setInterval:()=>1, clearInterval(){},
+    now: '2026-12-28', clock: 1234567890
+  });
+  const run = code => vm.runInContext(code, context);
+  run(read('fullbody.js'));
+  run(read('app.js').split('/* ---------- Démarrage ---------- */')[0]);
+  run(`
+    todayKey = () => now; Date.now = () => clock;
+    save = renderExLib = renderRest = renderTrain = renderToday = toast = renderSessSticky = snapCardAlbum = () => {};
+    publishCard = async () => {};
+  `);
+  const api = context.window.FullBody;
+  api.render();
+  const root = nodes['#fullBody'];
+  const click = fb => root.onclick({target:{closest:()=>({dataset:{fb}})}});
+  const input = (fbField,value) => root.oninput({target:{dataset:{fbField},value}});
+  return {context, run, root, click, input, api};
+}
+
+test('six semaines, 21 créneaux un jour sur deux, un seul programme, pause après report',()=>{
+  const {api, context, run, click} = setup();
+  const first = api.schedule().items.map(e=>e.name);
+  const days = [];
+  for(let n=0;n<42;n++){
+    context.now = run("addDays('2026-12-28',"+n+")");
+    const plan = api.schedule();
+    assert.equal(plan.review,false);
+    assert.deepEqual(plan.items.map(e=>e.name),first);
+    assert.equal(plan.week,1+Math.floor(n/7));
+    if(plan.next===context.now){
+      days.push(n);
+      run("S.plus.training = {guided:{block:{start:'2026-12-28',number:1,id:'test',choices:[]}}};S.workouts.push({date:now,guidedId:'test',ex:[]})");
+    }
+  }
+  assert.deepEqual(days,Array.from({length:21},(_,i)=>i*2));
+  context.now='2027-02-08';
+  assert.equal(api.schedule().review,true);
+  click('repeat');
+  assert.equal(api.schedule().number,2);
+  assert.equal(api.schedule().start,undefined);
+  context.now='2027-02-10';
+  run("S.workouts.push({date:now,ex:[]})");
+  assert.equal(api.schedule().next,'2027-02-12');
+  click('start');
+  assert.equal(api.data().draft,undefined);
+});
+
+test('durées et pauses pour toutes les combinaisons, y compris le dernier exercice',()=>{
+  const {api} = setup();
+  for(let mask=0;mask<64;mask++){
+    const items=api.exercises(Array.from({length:6},(_,i)=>(mask>>i)&1));
+    const steps=api.timeline(items);
+    assert.ok(api.duration(items)<=5400);
+    assert.equal(steps.filter(s=>s.kind==='work').length,15);
+    assert.equal(steps.filter(s=>s.kind==='approach').length,5);
+    assert.equal(steps.filter(s=>s.pause===150).length,5);
+    assert.equal(steps.at(-1).pause,0);
+    assert.ok(steps.slice(0,-1).every(s=>s.pause>0));
+  }
+  console.log('Durée prévue en secondes',api.duration(api.exercises()));
+});
+
+test('parcours complet avec chronos automatiques, 15 séries enregistrées, repos le lendemain',()=>{
+  const {api,click,input,run,context} = setup();
+  click('start');
+  assert.equal(run('S.rest.total'),300);
+  const draft=api.data().draft;
+  for(const step of draft.steps){
+    if(step.kind==='work'){
+      input('r','10');
+      if(step.i<5)input('w','5');
+    }
+    context.clock+=step.seconds*1000;
+    click('done');
+    assert.equal(run('S.rest?.total || 0'),step.pause);
+    context.clock+=step.pause*1000;
+  }
+  click('finish');
+  assert.equal(run('S.workouts[0].ex.length'),6);
+  assert.equal(run('S.workouts[0].ex.flatMap(e=>e.sets).length'),15);
+  assert.equal(run('S.workouts[0].sec'), api.duration(api.exercises()));
+  assert.equal(api.schedule().next,'2026-12-30');
+  assert.equal(api.data().draft,undefined);
+  assert.equal(run('S.rest'),null);
+  assert.ok(run("localDocs()['studio:training'].guided.block.id"));
+});
+
+test('reprise, correction, pause ajustable, arrêt à 90 minutes sans perte des séries validées',()=>{
+  const {api,click,input,run,context,root} = setup();
+  click('start');
+  click('done');run('adjustRest(15)');assert.equal(run('S.rest.total'),45);
+  for(let i=0;i<3;i++)click('done');
+  click('done');assert.equal(api.data().draft.pos,4);
+  input('r','9');click('done');click('back');input('r','10');click('done');
+  context.clock+=5400*1000;
+  api.render();
+  assert.match(root.innerHTML,/1 h 30 atteinte/);
+  assert.doesNotMatch(root.innerHTML,/data-fb="done"/);
+  click('done');assert.equal(api.data().draft.pos,5);
+  click('finish');
+  assert.equal(run('S.workouts[0].sec'),5400);
+  assert.equal(run('S.workouts[0].ex[0].sets[0].r'),10);
+  assert.equal(run('S.workouts[0].ex.length'),1);
+});
+
+test('bilan conditionnel, variantes limitées aux progrès comparables du cycle',()=>{
+  const {api,context,run,click} = setup();
+  run(`S.plus.training = {guided:{block:{start:'2026-12-28',number:1,id:'block',choices:[0,0,0,0,0,0]}}};
+    S.workouts = ['2026-12-28','2027-02-06'].map((date,n)=>({date,guidedId:'block',ex:
+      window.FullBody.exercises().map((item,i)=>({name:item.name,sets:Array.from({length:item.sets},()=>({
+        w: i===3?'':(i===1||i===2?10+n:10),r: i===2?10-n:i===4?10:10+n
+      }))}))}));`);
+  context.now='2027-02-07';click('rotate');
+  assert.equal(api.schedule().number,1);
+  context.now='2027-02-08';
+  assert.deepEqual(Array.from(api.report(),r=>r.improved),[true,true,false,false,false,true]);
+  click('rotate');
+  assert.deepEqual(Array.from(api.data().block.choices),[1,1,0,0,0,1]);
+  assert.equal(api.schedule().number,2);
+  assert.equal(run('S.workouts.length'),2);
+});

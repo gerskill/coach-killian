@@ -2,8 +2,8 @@
   'use strict';
 
   const actions = [
-    ['Ma prochaine séance', 'Prépare ma prochaine séance de musculation. Demande mon matériel et mon temps disponible, puis détaille échauffement, séries, répétitions et pauses.'],
-    ['Plan sur 7 jours', 'Organise mes sept prochains jours autour de mes disponibilités. Alterne séances et récupération et prévois une option si je manque une séance.'],
+    ['Ma prochaine séance', 'Aide-moi à préparer ma séance full body fixe. Je garde les mêmes mouvements pendant six semaines, un jour sur deux, en 90 minutes maximum, échauffement et pauses compris. Demande mon matériel et respecte la séance prévue.'],
+    ['Plan sur 7 jours', 'Organise mes sept prochains jours avec la même séance full body un jour sur deux. Préserve au moins un jour de repos entre deux séances, y compris après un report.'],
     ['Technique', 'Demande quel exercice je souhaite améliorer. Explique le placement, le mouvement, trois erreurs courantes et une variante plus simple.'],
     ['Passer un palier', 'Demande mes dernières séries et mon ressenti avant de proposer une progression graduelle sur deux semaines, avec des critères pour alléger.'],
     ['Idées de repas', 'Propose deux repas faciles adaptés à mon objectif. Vérifie mes préférences et allergies avant de donner ingrédients et préparation.'],
@@ -43,6 +43,11 @@
     const stats = progress(today);
     const level = Object.hasOwn(levels, S.plus.level) ? levels[S.plus.level] : levels.beginner;
     const context = [`Niveau : ${level}. Depuis lundi : ${stats.sessions} jour(s) de musculation et ${stats.logged} jour(s) avec repas notés.`];
+    if ((index === 0 || index === 1) && window.FullBody) {
+      const plan = window.FullBody.schedule(today);
+      context.push('Cycle full body, semaine ' + plan.week + '/6. ' + (plan.review ? 'Bilan du cycle à faire.' : 'Prochaine séance : ' + plan.next) +
+        ' Exercices : ' + plan.items.map(item => item.name + ' ' + item.sets + ' × ' + item.reps).join(', ') + '.');
+    }
     if ([0, 1, 2, 3, 6, 7].includes(index)) {
       const last = stats.training.at(-1);
       if (last) context.push(`Dernière séance enregistrée : il y a ${daysBetween(last, today)} jour(s).`);

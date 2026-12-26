@@ -88,3 +88,28 @@
   #trainingLab .tl-map { grid-template-columns: 1fr; }
   #trainingLab .tl-map svg { height: 218px; }
 }
+
+/* Séance guidée */
+#fullBody { scroll-margin-top:92px; border-top:3px solid var(--accent) }
+#fullBody .card-head strong, #fullBody .fb-item strong { color:var(--accent) }
+#fullBody .fb-summary { background:linear-gradient(112deg,#174c60,#192849); color:white; border-radius:15px; padding:14px; display:flex; justify-content:space-between; align-items:center; gap:14px; margin:12px 0 }
+#fullBody .fb-summary b { font:700 28px/1.1 "Barlow Condensed",system-ui,sans-serif; white-space:nowrap; font-variant-numeric:tabular-nums; color:#67ebd9 }
+#fullBody .fb-summary span { font-size:.85rem; line-height:1.35 }
+#fullBody .fb-item { display:grid; gap:5px; padding:12px 0; border-top:1px solid var(--line) }
+#fullBody .fb-item span, #fullBody .fb-kicker { color:var(--blue); font-size:.9rem }
+#fullBody .btn { margin:9px 0; white-space:normal; padding-block:9px }
+#fullBody .btn.small { min-height:42px }
+#fullBody .fb-item .btn { width:fit-content; margin:2px 0 0 }
+#fullBody .fb-fields { display:flex; gap:10px }
+#fullBody .fb-fields label { flex:1; min-width:0; font-size:.9rem }
+#fullBody input { width:100%; font-size:1rem; margin-top:5px }
+#fullBody progress { width:100%; accent-color:var(--accent); height:8px }
+#fullBody h3 { margin:12px 0 8px }
+#fullBody .fb-notice { padding:12px; border-radius:12px; background:var(--card2) }
+#fullBody summary, #otherTraining>summary { padding:8px 0; font-weight:650 }
+#otherTraining>.card, #otherTraining .tl-shell { margin-top:10px }
+#restBar .rest-txt span { white-space:normal; line-height:1.15 }
+@media(max-width:420px) {
+  #restBar button { min-width:38px; padding:3px }
+  #restBar { padding-inline:8px; gap:4px }
+}

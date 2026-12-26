@@ -1,7 +1,7 @@
 /* Coach Killian – service worker : app shell en cache, Open Food Facts en réseau */
-const CACHE = 'coach-killian-v26';
+const CACHE = 'coach-killian-v27';
 const SHELL = [
-  './', './index.html', './style.css', './app.js', './design.js', './manifest.json',
+  './', './index.html', './style.css', './app.js', './fullbody.js', './design.js', './manifest.json',
   ...['studio', 'nutrition', 'training', 'progress', 'coach'].flatMap(name => ['./' + name + '.css', './' + name + '.js']),
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   // lecteur de codes-barres pour iPhone (polyfill + wasm locaux, utilisables hors ligne)
@@ -12,8 +12,9 @@ const SHELL = [
   './vendor/fonts/barlow-condensed/barlow-condensed-600.woff2',
   './vendor/fonts/barlow-condensed/barlow-condensed-700.woff2',
   './vendor/fonts/barlow-condensed/barlow-condensed-800.woff2',
-  // photos des exercices des séances A et B (les autres se mettent en cache à la 1re ouverture)
+  // photos du cycle guidé et des séances A et B (les autres se mettent en cache à la 1re ouverture)
   ...['Dumbbell_Bench_Press', 'Bent_Over_Barbell_Row', 'Split_Squat_with_Dumbbells', 'Standing_Military_Press', 'Dumbbell_Bicep_Curl',
+    'Goblet_Squat', 'One-Arm_Dumbbell_Row', 'Side_Lateral_Raise', 'Incline_Dumbbell_Press', 'Dumbbell_Shoulder_Press',
     'Barbell_Deadlift', 'Dips_-_Chest_Version', 'Pullups', 'Barbell_Hip_Thrust', 'Lying_Triceps_Press']
     .flatMap(id => [`./exercises/${id}/0.jpg`, `./exercises/${id}/1.jpg`])
 ];

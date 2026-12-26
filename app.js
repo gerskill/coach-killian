@@ -1826,7 +1826,9 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function exMuscleLine(e) {
   return `🎯 <b>${esc(cap(musclesFr(e.prim).join(', ')))}</b>${e.sec.length ? ` <span class="muted">· aussi ${esc(musclesFr(e.sec).join(', '))}</span>` : ''}`;
 }
-function exInProgram(e) { return Object.entries(WORKOUTS).filter(([, l]) => l.some(x => x.name === e.name)).map(([k]) => k); }
+function exInProgram(e) {
+  return window.FullBody?.schedule().items.some(item => item.name === e.name) ? ['Full body'] : [];
+}
 function openExercise(id, img = 0) {
   const e = exById(id); if (!e) return;
   const prog = exInProgram(e);
@@ -2002,6 +2004,7 @@ function coachLine(today = todayKey()) {
 }
 function renderTrainHome(el) {
   if (!el) return;
+  if (el.id === 'trainHome' && window.FullBody) return window.FullBody.home(el);
   const today = todayKey(), streak = sessionStreak(), next = nextPlanned(), week = weekStatus();
   const nextLbl = next.date === today ? `Aujourd\u2019hui \u2013 Séance ${next.type}` : `${dateLabel(next.date)} \u2013 Séance ${next.type}`;
   const compact = el.id === 'trainHomeSess';
@@ -2099,7 +2102,9 @@ function cancelSession() {
 function renderSessSticky() {
   const el = $('#sessSticky'); if (!el) return;
   const on = sessStarted(), train = $('#view-train')?.classList.contains('active');
-  if (!train && !on) { el.hidden = true; document.body.classList.remove('sess-on'); return; }
+  if (window.FullBody?.data().draft || (!on && (!train || !$('#otherTraining')?.open))) {
+    el.hidden = true; document.body.classList.remove('sess-on', 'sess-pad'); return;
+  }
   el.hidden = false; document.body.classList.toggle('sess-on', on && train); document.body.classList.toggle('sess-pad', train);
   if (!on) {
     const n = nextPlanned();
@@ -2720,6 +2725,7 @@ function renderTrain() {
   if (!$('#trainHomeSess')) { const h = document.createElement('div'); h.id = 'trainHomeSess'; h.className = 'card train-home'; const card = $('#sessionTitle')?.closest('.card'); if (card) card.parentNode.insertBefore(h, card); }
   renderTrainHome($('#trainHomeSess'));
   renderSessSticky(); tickSessChrono();
+  window.FullBody?.render();
   window.refreshStudio?.('train');
 }
 function finishSession() {
@@ -2824,13 +2830,17 @@ function beep() {
     window.__beeps = (window.__beeps || 0) + 1;
   } catch { }
 }
-function startRest(sec, label, warm) {
+function startRest(sec, label, warm, guided) {
   unlockAudio(); // le bip de fin n'est autorisé sur iOS que si l'audio a été « débloqué » par un appui
-  S.rest = { end: Date.now() + sec * 1000, total: sec, label: label || 'Repos', warm: !!warm }; save(); renderRest();
+  S.rest = { end: Date.now() + sec * 1000, total: sec, label: label || 'Repos', warm: !!warm, ...(guided ? { guided } : {}) }; save(); renderRest();
 }
 function adjustRest(d) {
   if (!S.rest) return;
-  S.rest.end = Math.max(Date.now() + 1000, S.rest.end + d * 1000); S.rest.total = Math.max(15, S.rest.total + d); save(); renderRest();
+  const draft = S.rest.guided && window.FullBody?.data().draft;
+  const limit = draft ? Date.now() + window.FullBody.remaining(draft) * 1000 : Infinity;
+  const end = Math.min(limit, Math.max(Date.now() + 1000, S.rest.end + d * 1000));
+  S.rest.total = Math.max(1, S.rest.total + (end - S.rest.end) / 1000);
+  S.rest.end = end; save(); renderRest();
 }
 function stopRest() { S.rest = null; save(); renderRest(); }
 function renderRest() {
@@ -2858,6 +2868,7 @@ function finishRest(R) {
   if (Date.now() - R.end < 5 * 60000) {
     try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch { }
     beep();
+    if (R.guided) return toast(R.guided === 'effort' ? 'Temps écoulé · valide ton étape quand tu as terminé.' : 'Pause terminée · à toi de reprendre quand tu es prêt.');
     toast(R.warm ? '🔥 Échauffement général fini : place aux séries d\u2019approche' : '⏱ Repos terminé : série suivante !');
   }
 }
@@ -2892,7 +2903,7 @@ const EX_METRICS = { load: 'Charge max', vol: 'Volume', rm: '1RM estimé' };
 const BW_METRICS = { reps: 'Reps max', totReps: 'Reps totales' };
 let exChartName = null, exChartMetric = 'rm';
 function exChartNames() {
-  const n = new Set([...WORKOUTS.A, ...WORKOUTS.B].map(e => e.name));
+  const n = new Set([...(window.FullBody?.schedule().items || []), ...WORKOUTS.A, ...WORKOUTS.B].map(e => e.name));
   S.workouts.forEach(w => w.ex.forEach(e => exStats(e) && n.add(e.name)));
   return [...n];
 }
@@ -3032,7 +3043,7 @@ function weeklyReview(end = todayKey()) {
     : filled.length < 5 ? 'Note tes repas au moins 5 jours sur 7 : le bilan sera beaucoup plus fiable.'
     : r.avgP < G.p * 0.9 ? `Il te manque environ ${r0(G.p - r.avgP)} g de protéines par jour : ajoute un fromage blanc, 2 œufs ou une boîte de thon.`
     : r.avgK < G.kcal * 0.9 ? `Tu es à ${r0(G.kcal - r.avgK)} kcal sous l\u2019objectif en moyenne : le shaker en 1 tap comble l\u2019écart facilement.`
-    : sessions < 3 ? 'Vise 3 séances par semaine (un jour sur deux) : c\u2019est la régularité qui fait grossir les muscles.'
+    : sessions < 3 ? 'Prévois un jour de repos entre deux séances : c\u2019est la régularité qui fait grossir les muscles.'
     : w14 && w14.perWeek > 0.7 ? 'Tu prends vite (plus de 0,7 kg par semaine) : garde les calories stables, inutile d\u2019en ajouter.'
     : 'Belle semaine : objectifs tenus et séances faites. Continue comme ça et augmente un peu les charges.';
   return r;
@@ -3163,7 +3174,7 @@ function physiquePrompt(pose, a, b) {
   return `Tu es un coach de musculation français, bienveillant et factuel. Voici deux photos « ${POSES[pose].toLowerCase()} » d’une personne en prise de masse.
 - Photo 1 (avant) : ${shortDate(a.date)}${a.kg ? `, ${nb(a.kg)} kg` : ''}.
 - Photo 2 (après) : ${shortDate(b.date)}${b.kg ? `, ${nb(b.kg)} kg` : ''}.
-Objectif : passer de ${S.profile.startW} kg à ${S.profile.goalW} kg ; programme full body A/B 3 fois par semaine ; ${G.kcal} kcal et ${G.p} g de protéines par jour.
+Objectif : passer de ${S.profile.startW} kg à ${S.profile.goalW} kg ; même séance full body un jour sur deux pendant six semaines, 90 min maximum avec échauffement et pauses ; ${G.kcal} kcal et ${G.p} g de protéines par jour.
 
 Compare uniquement ce qui est visible. Règles strictes :
 - ton bienveillant, encourageant mais honnête ; aucun jugement sur le corps, aucune moquerie ;
@@ -3877,6 +3888,7 @@ function bind() {
   bindSync();
   $('#syncDot').onclick = () => show('settings');
 
+  $('#otherTraining').addEventListener('toggle', renderSessSticky);
   $('#sessionSeg').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === S.draft.type) return;
     const filled = S.draft.ex.some(x => x.sets.some(s => s.r !== '' || s.w !== ''));
@@ -3958,7 +3970,7 @@ function bind() {
   $('#exLibChips').addEventListener('click', e => { const c = e.target.closest('[data-g]'); if (c) { exLibGroup = c.dataset.g; renderExLib(); } });
   $('#sessionHistory').addEventListener('click', e => {
     const b = e.target.closest('[data-delw]'); if (!b || !confirm('Supprimer cette séance ?')) return;
-    S.workouts = S.workouts.filter(w => w.id !== b.dataset.delw); save(); renderTrain();
+    S.workouts = S.workouts.filter(w => w.id !== b.dataset.delw); save(); renderTrain(); renderToday();
   });
 
   $('#weightForm').onsubmit = e => {
