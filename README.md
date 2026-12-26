@@ -4,10 +4,15 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v24** · cache du service worker **`coach-killian-v24`**
+- **Version actuelle :** appli **v25** · cache du service worker **`coach-killian-v25`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v25
+
+- Recettes : nouveau filtre Jus, recette carotte-betterave-citron-gingembre, repas rapide, ingrédients dans la base alimentaire et ajout aux courses. Macros indicatives pour la version mixée non filtrée.
+- Coach personnel : bilan quotidien de l’humeur, des envies et du suivi tabac/cannabis, historique des jours renseignés, aide en cas d’envie et demandes modifiables pour ChatGPT ou Grok. Ce suivi personnel reste sur cet appareil (ni synchronisé ni exporté), effaçable depuis le Coach ou les réglages.
 
 ## Nouveautés v24
 
@@ -86,9 +91,10 @@ La v17 retire l’ancienne clé locale au démarrage, sans la révoquer chez le 
 
 L’onglet **Recettes** a trois sous-onglets : **Recettes | Courses | Frigo**.
 
-**Recettes** — filtres : Toutes, Plats, Petit-déj, Shakers, **Recettes de maman**, Mes recettes. Recherche par nom ou ingrédient.
+**Recettes** — filtres : Toutes, Plats, Petit-déj, Shakers, Jus, **Recettes de maman**, Mes recettes. Recherche par nom ou ingrédient.
 
 - **16 fiches** de prise de masse / batch cooking (quantités pour 1 portion, portions 1 / 3 / 4 / 7, étapes, conservation, ajout au journal). Les macros viennent du repas rapide de même identifiant.
+- **1 jus de légumes** : recette, ingrédients pour plusieurs préparations, repas rapide et liste de courses. Valeurs nutritionnelles approximatives calculées d’après [Ciqual 2025 (ANSES)](https://ciqual.anses.fr/), recette mixée non filtrée.
 - **17 recettes du carnet manuscrit de la maman de Killian**, filtre **Recettes de maman** :
   - salé : Flan de poisson, Tourte saumon, Potiron au four, Pâté de foie de porc, Quiche sans pâte, Cake franc-comtois (ou jambon), Bœuf bourguignon ;
   - sucré : Flan (Papi), Gâteau Lutin, Crème brûlée, Pancakes, Cookies, Fondant au chocolat, Gâteau au yaourt, Crumble aux pommes ;
@@ -98,7 +104,7 @@ L’onglet **Recettes** a trois sous-onglets : **Recettes | Courses | Frigo**.
   - Ces fiches **n’ont pas de macros** et ne s’ajoutent pas au journal, pour ne pas fausser le suivi des 3 150 kcal. On peut quand même envoyer leurs ingrédients vers la liste de courses. Multiplicateur 1, 2, 3 ou 4.
 - **Mes recettes** : recettes enregistrées depuis le Frigo.
 
-**Courses** — liste de courses (45 articles par défaut, par catégorie). Cocher, changer la quantité, renommer, supprimer, ajouter un article ou une catégorie, décocher tout, supprimer les cochés, restaurer la liste par défaut. Depuis une recette, « Ajouter les ingrédients à la liste » ajoute les quantités des portions choisies. Stockée à part (`coachKillian.courses`), incluse dans l’export.
+**Courses** — liste de courses (49 articles par défaut, par catégorie). Cocher, changer la quantité, renommer, supprimer, ajouter un article ou une catégorie, décocher tout, supprimer les cochés, restaurer la liste par défaut. Depuis une recette, « Ajouter les ingrédients à la liste » ajoute les quantités des portions choisies. Stockée à part (`coachKillian.courses`), incluse dans l’export.
 
 **Frigo** — 1 à 3 photos du frigo, du placard ou des produits, plus un champ « J’ai aussi… ». L’assistant détecte les ingrédients (modifiables), puis propose 2 ou 3 recettes prise de masse, en tenant compte des goûts et de ce qu’il reste à manger dans la journée. Actions : ajouter au jour, enregistrer dans Mes recettes, envoyer les ingrédients manquants vers les courses.
 
@@ -179,7 +185,7 @@ coach-killian/
 ├── app.js                  toute la logique métier
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v24
+├── sw.js                   service worker, cache coach-killian-v25
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels

@@ -27,11 +27,13 @@ const DEFAULT_PRESETS = [
   { id: 'wraps-poulet', e: '🌯', name: 'Wraps poulet', kcal: 780, p: 45, g: 100, l: 22, cat: 'plat',
     desc: '2 grandes tortillas, 110 g poulet, crème fraîche, 20 g emmental, crudités + 1 pomme' },
   { id: 'tortilla-espagnole', e: '🥚', name: 'Tortilla espagnole', kcal: 780, p: 37, g: 86, l: 32, cat: 'plat',
-    desc: '3 œufs, 350 g pommes de terre, oignon, 20 g emmental, 1 tranche de pain' }
+    desc: '3 œufs, 350 g pommes de terre, oignon, 20 g emmental, 1 tranche de pain' },
+  { id: 'jus-carotte-betterave', e: '🧃', name: 'Jus carotte, betterave, citron & gingembre', kcal: 103, p: 3.1, g: 16, l: 0.9, cat: 'jus',
+    desc: '150 g carotte, 100 g betterave, 8 g gingembre frais, 2 g curcuma, ½ citron. Macros estimées pour la préparation mixée non filtrée.' }
 ];
 // repas rapides ajoutés après la v1 : injectés une seule fois dans les données existantes
-const PRESETS_REV = 2;
-const PRESETS_ADDED = { 2: ['wraps-poulet', 'tortilla-espagnole'] };
+const PRESETS_REV = 3;
+const PRESETS_ADDED = { 2: ['wraps-poulet', 'tortilla-espagnole'], 3: ['jus-carotte-betterave'] };
 
 
 // aliments de base, pour 100 g (valeurs moyennes type table CIQUAL)
@@ -52,7 +54,11 @@ const BASE_FOODS = [
   ['Pois chiches cuits', 140, 8, 20, 2.5], ['Pomme de terre cuite', 80, 2, 17, 0.1], ['Patate douce cuite', 86, 1.6, 20, 0.1],
   ['Lait de coco', 180, 1.6, 3, 18], ['Sauce tomate', 40, 1.5, 6, 1], ['Brocoli cuit', 35, 2.8, 4, 0.4],
   ['Haricots verts cuits', 30, 2, 4, 0.2], ['Amandes', 600, 21, 9, 52], ['Cacao non sucré', 360, 20, 13, 20],
-  ['Graines de chia', 490, 17, 8, 31], ['Saumon cru', 200, 20, 0, 13], ['Jambon blanc', 115, 20, 1, 3.5]
+  ['Graines de chia', 490, 17, 8, 31], ['Saumon cru', 200, 20, 0, 13], ['Jambon blanc', 115, 20, 1, 3.5],
+  // Repères pour le jus, d’après Ciqual 2025 (ANSES) ; valeurs arrondies par 100 g.
+  ['Carotte crue', 30.2, 0.78, 5.16, 0.3], ['Betterave rouge crue', 40, 1.6, 6.3, 0.2],
+  ['Gingembre frais', 33, 1.1, 3.4, 1.1], ['Gingembre en poudre', 335, 9, 58.3, 4.2],
+  ['Curcuma en poudre', 291, 9.7, 44.4, 3.2], ['Jus de citron maison', 29, 0.3, 2.5, 0.2]
 ].map(([name, kcal, p, g, l]) => ({ name, kcal, p, g, l }));
 
 const WORKOUTS = {
@@ -162,6 +168,16 @@ const RECIPES = [
     steps: ['Mets tout dans le mixeur.', 'Mixe 30 secondes et bois tout de suite.'],
     keep: 'À boire de préférence tout de suite, ou 24 h maximum au frigo dans une bouteille fermée (secoue avant).',
     note: 'Si tu prends de la créatine, ajoute tes 3-5 g dans un des shakers de la journée.' },
+  { id: 'jus-carotte-betterave', cat: 'jus', time: '5 min', ing: [
+      [150, 'g', 'Carottes'], [100, 'g', 'Betterave rouge crue'], [8, 'g', 'Gingembre frais', '8 à 10 g selon le goût ; ou ¼ à ½ c. à c. de gingembre en poudre'],
+      [2, 'g', 'Curcuma en poudre', 'environ ½ c. à c.'], [1 / 2, 'pc', 'Citron|Citrons', 'pressé, environ 30 g de jus ; ajuste selon le goût'],
+      [null, '1 pincée', 'Poivre noir', 'facultatif']],
+    steps: ['Lave les carottes, la betterave et le gingembre, puis coupe-les en morceaux.',
+      'Mixe les légumes et le gingembre frais avec un peu d’eau, ou passe-les à l’extracteur. Pour garder les fibres, préfère le mixeur sans filtrer.',
+      'Ajoute le citron pressé et le curcuma, ainsi que le gingembre si tu utilises de la poudre à la place du frais. Le poivre noir et les glaçons sont facultatifs.',
+      'Mélange et sers frais. Tu peux le boire au petit-déjeuner ou dans l’après-midi, selon tes préférences.'],
+    note: 'Macros indicatives calculées pour les ingrédients mixés non filtrés (½ citron ≈ 30 g de jus). À l’extracteur, les valeurs varient selon la pulpe retirée. Ce jus ne remplace pas un repas ni un traitement.',
+    keep: 'Prépare de préférence au moment de boire. Si tu le prépares la veille, conserve-le immédiatement dans une bouteille propre et fermée au réfrigérateur (4 °C ou moins), puis consomme-le le lendemain.' },
   { id: 'crepes', cat: 'petit-dej', time: '25 min', name: 'Crêpes protéinées', unit: 'recette entière (6 crêpes ou 15-18 petites)', ing: [
       [2, 'pc', 'Œuf|Œufs'], [200, 'g', 'Fromage blanc 3 %'], [80, 'g', 'Farine'], [150, 'ml', 'Lait'], [1, 'cc', 'Miel'], [null, '1 pincée', 'Sel']],
     steps: ['Mixe tous les ingrédients jusqu\u2019à obtenir une pâte lisse.', 'Laisse reposer 10 min.',
@@ -326,7 +342,7 @@ const RECIPES = [
       'Finir avec moutarde et crème pour une belle sauce.',
       'PS : carottes et poireaux sont plus longs à cuire, les mettre en début de cuisson.'] }
 ];
-const RECIPE_CATS = { plat: 'Plats', 'petit-dej': 'Petit-déj', shaker: 'Shakers', maman: 'Recettes de maman', mine: 'Mes recettes' };
+const RECIPE_CATS = { plat: 'Plats', 'petit-dej': 'Petit-déj', shaker: 'Shakers', jus: 'Jus', maman: 'Recettes de maman', mine: 'Mes recettes' };
 const MAMAN_PORTIONS = [1, 2, 3, 4];
 const MAMAN_INTRO = 'Carnet de ta maman, transcrit le 6 décembre 2026 (signé « À Landerneau le 13.01.25 »). Quantités et cuisson telles quelles — « non noté » quand le carnet ne le dit pas.';
 const RECIPE_PORTIONS = [1, 3, 4, 7];
@@ -562,7 +578,7 @@ function openRecipe(id, mult = 1) {
   const unitN = n => (n > 1 ? (unit === 'bocal' ? 'bocaux' : unit === 'portion' ? 'portions' : 'fois la recette') : unit === 'portion' || unit === 'bocal' ? unit : 'recette');
   const isToday = curDate === todayKey();
   const macros = recipeHasMacros(r);
-  const portions = r.cat === 'maman' ? MAMAN_PORTIONS : RECIPE_PORTIONS;
+  const portions = r.cat === 'maman' ? MAMAN_PORTIONS : r.cat === 'jus' ? [1, 2, 3, 4] : RECIPE_PORTIONS;
   const ingNote = note => note ? `<small>${fmtRich(note)}</small>` : '';
   openSheet(`
     <h3>${esc(m.e || '')} ${esc(m.name)}</h3>
@@ -633,6 +649,8 @@ const SHOP_DEFAULTS = [
   ['legsurg', 'Légumes surgelés (poêlée, brocolis, haricots verts)', 'legumes', /^legumes|poelee|brocoli|haricots? verts?/],
   ['courgettes', 'Courgettes', 'legumes', /courgette/],
   ['carottes', 'Carottes', 'legumes', /carotte/],
+  ['betterave', 'Betterave rouge', 'legumes', /betterave/],
+  ['gingembre-frais', 'Gingembre frais', 'legumes', /gingembre frais/],
   ['poivrons', 'Poivrons', 'legumes', /poivron/],
   ['oignons', 'Oignons', 'legumes', /oignon/],
   ['ail', 'Ail', 'legumes', /^ail\b/],
@@ -646,6 +664,7 @@ const SHOP_DEFAULTS = [
   ['pommes', 'Pommes', 'fruits', /^pommes?\b(?! de terre)/],
   ['frouges', 'Fruits rouges surgelés', 'fruits', /fruits rouges/],
   ['jus', 'Jus d’orange', 'fruits', /jus d.?orange/],
+  ['citron', 'Citrons', 'fruits', /^citrons?\b/, 'citron|citrons'],
   ['stomate', 'Sauce tomate', 'epicerie', /sauce tomate|coulis|tomates? concassee|passata/],
   ['coco', 'Lait de coco', 'epicerie', /lait de coco/],
   ['pb', 'Beurre de cacahuète', 'epicerie', /beurre de cacahuete/],
@@ -661,6 +680,7 @@ const SHOP_DEFAULTS = [
   ['piment', 'Piment / chili', 'epices', /piment|^chili\b/],
   ['sel', 'Sel', 'epices', /^sel\b/],
   ['poivre', 'Poivre', 'epices', /^poivre\b/],
+  ['curcuma', 'Curcuma en poudre', 'epices', /curcuma/],
   ['herbes', 'Herbes de Provence', 'epices', /herbes/],
   ['creatine', 'Créatine monohydrate', 'complement', /creatine/]
 ].map(([k, name, cat, re, cnt]) => ({ k, name, cat, re, cnt }));
@@ -3968,7 +3988,7 @@ function bind() {
       await clearPrivateStorage();
       clearTimeout(snapTimer); clearTimeout(syncDebounce); clearInterval(syncTimer);
       if (sbClient) { try { await sbClient.auth.signOut({ scope: 'local' }); } catch (e) { console.warn('déconnexion', e); } }
-      for (const key of [STORE_KEY, SHOP_KEY, FRIGO_KEY, AI_KEY_STORE, SYNC_KEY, AUTH_KEY, 'coachKillian.cardOvr']) localStorage.removeItem(key);
+      for (const key of [STORE_KEY, SHOP_KEY, FRIGO_KEY, AI_KEY_STORE, SYNC_KEY, AUTH_KEY, 'coachKillian.cardOvr', 'coachKillian.personal.v1']) localStorage.removeItem(key);
       location.reload();
     } catch (e) {
       console.warn('effacement', e); toast('Effacement impossible : réessaie.'); btn.disabled = false;

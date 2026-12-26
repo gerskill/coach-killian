@@ -9,7 +9,9 @@
     ['Idées de repas', 'Propose deux repas faciles adaptés à mon objectif. Vérifie mes préférences et allergies avant de donner ingrédients et préparation.'],
     ['Liste de courses', 'Demande mon budget et mes contraintes alimentaires, puis prépare trois jours de menus et une liste de courses par rayon avec quantités.'],
     ['Récupération', 'Interroge-moi sur mon sommeil, ma fatigue et mes éventuelles douleurs. Propose une routine de récupération simple sans poser de diagnostic.'],
-    ['Bilan de la semaine', 'Analyse ma régularité cette semaine. Distingue les données absentes des jours de repos. Donne un point fort et une priorité réaliste pour la semaine prochaine.']
+    ['Bilan de la semaine', 'Analyse ma régularité cette semaine. Distingue les données absentes des jours de repos. Donne un point fort et une priorité réaliste pour la semaine prochaine.'],
+    ['Bilan personnel', 'Aide-moi à faire le point sur mon humeur, mon sommeil, mes priorités, mon entraînement et mes habitudes. Pose une question à la fois, propose une action réaliste aujourd’hui et ne pose pas de diagnostic.'],
+    ['Arrêt tabac et cannabis', 'Aide-moi à traverser une envie de fumer sans jugement. Demande ce qui déclenche l’envie et propose une action simple maintenant. Encourage un accompagnement professionnel si nécessaire, sans prescrire de traitement.']
   ];
   const levels = { beginner: 'débutant', regular: 'régulier', advanced: 'avancé' };
   const validDay = (day, today) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today && keyOf(parseKey(day)) === day;
@@ -60,7 +62,7 @@
       <a class="btn ghost" href="https://grok.com/" target="_blank" rel="noopener noreferrer">Grok ↗</a></div>
       <button class="btn block ghost" data-close>Fermer</button></div>`);
     const field = $('#ckText');
-    field.value = `Réponds en français comme un coach sportif. ${task} Pose les questions nécessaires sans inventer de données.\nMon objectif : `;
+    field.value = `Réponds en français comme ${index >= 8 ? 'un assistant personnel bienveillant, sans remplacer un professionnel de santé' : 'un coach sportif'}. ${task} Pose les questions nécessaires sans inventer de données.\nMon objectif : `;
     $('#ckContext').onclick = event => {
       field.value = context.join('\n') + '\n\n' + field.value;
       field.scrollTop = 0;
@@ -116,6 +118,65 @@
     await copy(field, $('[role="status"]', section));
   }
 
+
+  // Données sensibles de bien-être : stockage local séparé (pas dans S / localDocs).
+  const PERSONAL_KEY = 'coachKillian.personal.v1';
+  const smokeValues = ['unknown', 'none', 'yes'];
+  const validScore = (value, min, max) => value === '' || (/^\d+$/.test(String(value)) && Number(value) >= min && Number(value) <= max);
+  const validCheckin = row => row && smokeValues.includes(row.tobacco) && smokeValues.includes(row.cannabis)
+    && validScore(row.mood, 1, 5) && validScore(row.craving, 0, 10);
+  function readPersonal(today) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PERSONAL_KEY) || '{}');
+      return Object.fromEntries(Object.entries(raw || {}).filter(([day, row]) => validDay(day, today) && validCheckin(row)));
+    } catch { return {}; }
+  }
+  const selectOptions = (options, value) => options.map(([id, label]) =>
+    '<option value="' + id + '"' + (String(value) === String(id) ? ' selected' : '') + '>' + label + '</option>').join('');
+  const smokeOptions = [['unknown', 'Non renseigné'], ['none', 'Aucun'], ['yes', 'J’ai fumé']];
+  const smokeLabel = value => value === 'none' ? 'Aucun' : value === 'yes' ? 'Fumé' : '—';
+  const scaleOptions = (min, max) => [['', 'Non renseigné'], ...Array.from({length: max - min + 1}, (_, i) => [String(i + min), String(i + min)])];
+  function personalCard(today) {
+    const history = readPersonal(today);
+    const current = history[today] || { tobacco: 'unknown', cannabis: 'unknown', mood: '', craving: '' };
+    const recentDays = Object.keys(history).filter(day => day >= addDays(today, -6)).sort().reverse();
+    const tobacco = recentDays.filter(day => history[day].tobacco === 'none').length;
+    const cannabis = recentDays.filter(day => history[day].cannabis === 'none').length;
+    return '<section class="card ck-personal"><div class="card-head"><h2>Mon assistant personnel</h2></div>' +
+      '<p class="hint">Un petit bilan sans jugement : forme mentale, habitudes et objectifs. Rien n’est partagé automatiquement.</p>' +
+      '<div class="ck-grid"><div class="ck-personal-stat"><strong>' + tobacco + '</strong><span>Jours sans tabac</span></div>' +
+      '<div class="ck-personal-stat"><strong>' + cannabis + '</strong><span>Jours sans cannabis</span></div></div>' +
+      '<p class="hint">Jours déclarés sur les 7 derniers jours, pas une durée continue. Un jour non renseigné ne compte pas.</p>' +
+      '<h3>Comment vas-tu aujourd’hui ?</h3><form class="ck-grid" data-personal="checkin">' +
+      '<label>Humeur (1 faible · 5 haute)<select name="mood">' + selectOptions(scaleOptions(1, 5), current.mood) + '</select></label>' +
+      '<label>Envie de fumer (0 · 10)<select name="craving">' + selectOptions(scaleOptions(0, 10), current.craving) + '</select></label>' +
+      '<label>Tabac aujourd’hui<select name="tobacco">' + selectOptions(smokeOptions, current.tobacco) + '</select></label>' +
+      '<label>Cannabis aujourd’hui<select name="cannabis">' + selectOptions(smokeOptions, current.cannabis) + '</select></label>' +
+      '<button type="submit" class="btn">Enregistrer mon bilan</button></form><p class="hint" id="ckPersonalStatus" role="status"></p>' +
+      '<details><summary>Une envie de fumer maintenant ?</summary><ol class="steps"><li>Éloigne-toi du déclencheur et fais une pause.</li><li>Bois un verre d’eau, respire tranquillement et occupe-toi quelques minutes.</li><li>Si possible, appelle une personne de confiance ou fais une courte marche.</li></ol>' +
+      '<p class="hint">Une envie ou un écart n’annule pas tes efforts. Si le sevrage est difficile ou si ton humeur se détériore, demande de l’aide à un médecin ou à un professionnel du sevrage. En cas de danger immédiat, contacte les urgences locales.</p>' +
+      '<button type="button" class="btn ghost block" data-prompt="9">Préparer une demande d’aide</button></details>' +
+      '<details><summary>Mes 7 derniers jours</summary>' + (recentDays.length ? recentDays.map(day => {
+        const row = history[day];
+        return '<p class="hint">' + esc(shortDate(day)) + ' · Tabac : ' + smokeLabel(row.tobacco) + ' · Cannabis : ' + smokeLabel(row.cannabis) +
+          ' · Humeur : ' + (row.mood === '' ? '—' : Number(row.mood) + '/5') + ' · Envie : ' + (row.craving === '' ? '—' : Number(row.craving) + '/10') + '</p>';
+      }).join('') : '<p class="hint">Aucun bilan enregistré.</p>') + '</details>' +
+      '<p class="hint">Suivi facultatif, enregistré uniquement dans ce navigateur, non chiffré, non synchronisé et exclu des sauvegardes. Ne remplace pas un suivi médical ou psychologique.</p>' +
+      '<button type="button" class="btn ghost small" data-personal-clear>Effacer mes bilans personnels</button></section>';
+  }
+
+  function savePersonal(form) {
+    const today = todayKey();
+    const row = Object.fromEntries(['tobacco', 'cannabis', 'mood', 'craving'].map(key => [key, form.elements[key].value]));
+    if (!validCheckin(row)) return false;
+    try {
+      const history = readPersonal(today);
+      history[today] = row;
+      localStorage.setItem(PERSONAL_KEY, JSON.stringify(history));
+      return true;
+    } catch { return false; }
+  }
+
   function renderCoach() {
     const view = $('#view-coach');
     if (!view) return;
@@ -133,7 +194,7 @@
       ['Journal', stats.meals.length, 14]
     ];
     const month = today.slice(0, 7);
-    root.innerHTML = `<section class="card">
+    root.innerHTML = `${personalCard(today)}<section class="card">
       <h2>Que veux-tu travailler ?</h2>
       <p class="hint">Prépare ta demande pour ChatGPT ou Grok. Aucun envoi automatique.</p>
       <div class="ck-grid">${actions.map(([title], index) => `<button type="button" class="btn ghost" data-prompt="${index}">${title}</button>`).join('')}</div>
@@ -155,10 +216,20 @@
       if (!button) return;
       if (button.hasAttribute('data-prompt')) preview(Number(button.dataset.prompt));
       if (button.hasAttribute('data-invite')) share($('#ckDuo', root));
+      if (button.hasAttribute('data-personal-clear') && confirm('Effacer tous les bilans personnels de cet appareil ?')) {
+        try { localStorage.removeItem(PERSONAL_KEY); renderCoach(); $('#ckPersonalStatus', root).textContent = 'Bilans effacés.'; }
+        catch { $('#ckPersonalStatus', root).textContent = 'Effacement impossible.'; }
+      }
     };
     root.onsubmit = event => {
       event.preventDefault();
       const form = event.target;
+      if (form.dataset.personal === 'checkin') {
+        const ok = savePersonal(form);
+        if (ok) renderCoach();
+        $('#ckPersonalStatus', root).textContent = ok ? 'Bilan enregistré sur cet appareil.' : 'Bilan non enregistré. Vérifie les champs ou le stockage.';
+        return;
+      }
       const mine = form.elements.mine.valueAsNumber;
       const friend = form.elements.friend.valueAsNumber;
       if (!score(mine) || !score(friend)) return;

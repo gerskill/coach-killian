@@ -45,3 +45,12 @@
 @media(max-width:350px) {
   #coachLab .ck-grid, #ckPreview .ck-grid { grid-template-columns:1fr }
 }
+
+#coachLab .ck-personal { border-color:var(--accent) }
+#coachLab .ck-personal-stat { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0 }
+#coachLab .ck-personal-stat strong { display:block; font-size:1.65rem; line-height:1.15; font-variant-numeric:tabular-nums }
+#coachLab .ck-personal-stat span { font-size:.82rem; color:var(--muted) }
+#coachLab .ck-personal label { min-width:0; font-size:.85rem }
+#coachLab .ck-personal select { width:100%; margin-top:4px }
+#coachLab .ck-personal form button { grid-column:1/-1 }
+#coachLab #ckPersonalStatus:empty { display:none }
