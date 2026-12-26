@@ -182,3 +182,37 @@ test('ne compare pas tractions assistées et libres pour changer le programme',(
   assert.equal(api.comparison(item,[a,sample('2026-12-30',7,true)]).improved,false);
   assert.equal(api.comparison(item,[a,sample('2026-12-30',7,false)]).improved,true);
 });
+
+test('les douze photos sont intégrées et disponibles hors ligne pour chaque programme',()=>{
+  const {api,run,root}=setup();
+  const shell=vm.runInNewContext(read('sw.js')+'\nSHELL',{self:{addEventListener(){}}});
+  assert.equal((root.innerHTML.match(/<img /g)||[]).length,12);
+  assert.ok(root.innerHTML.includes('Dumbbell_Rear_Lunge/1.jpg'));
+  assert.equal(run("EXERCISES.length"),57);
+  assert.equal(run("EXERCISES.filter(e=>!e.textOnly).length"),47);
+  for(const mode of [0,1]){
+    for(const item of api.exercises(Array(6).fill(mode))){
+      const e=run('exByName('+JSON.stringify(item.name)+')');
+      assert.ok(e && !e.textOnly);
+      for(const k of [0,1]){
+        const file=run('exImg(exById('+JSON.stringify(e.id)+'),'+k+')');
+        assert.ok(shell.includes('./'+file),file);
+      }
+    }
+  }
+});
+test('fentes illustrées pendant la série légère et chaque série de travail, agrandissement direct',()=>{
+  const {api,run,root,click}=setup();
+  click('start');
+  const d=api.data().draft;
+  d.pos=d.steps.findIndex(step=>step.name==='Fentes arrière haltères');
+  for(let i=0;i<3;i++){
+    api.render();
+    for(const frame of [0,1])assert.ok(root.innerHTML.includes('exercises/Dumbbell_Rear_Lunge/'+frame+'.jpg'));
+    assert.ok(root.innerHTML.includes('Pas en arrière'));
+    run('openExercise=(id,i)=>window.lastPhoto=[id,i]');
+    root.onclick({target:{closest:()=>({dataset:{fb:'info-3',frame:'1'}})}});
+    assert.deepEqual(Array.from(run('window.lastPhoto')),['DB_Reverse_Lunge',1]);
+    if(i<2)click('skip');
+  }
+});

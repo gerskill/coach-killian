@@ -1829,6 +1829,32 @@ function photoEquipment(id) {
 }
 for (const item of EXERCISES) item.gear = photoEquipment(item.id);
 // Les fiches sans photos ont leur propre mode de lecture et fonctionnent hors ligne.
+const photoFolders = {
+  DB_Reverse_Lunge: 'Dumbbell_Rear_Lunge',
+  DB_Press: 'Standing_Dumbbell_Press',
+  Pullup_Pronated: 'Pullups',
+  Pullup_Chin: 'Chin-Up',
+  DB_Split: 'Dumbbell_Lunges',
+  DB_Row: 'Bent_Over_Two-Dumbbell_Row',
+  Pushup: 'Pushups',
+  Curl_Alternating: 'Dumbbell_Alternate_Bicep_Curl',
+  Curl_Incline: 'Incline_Dumbbell_Curl',
+  Curl_Concentration: 'Concentration_Curls',
+  Curl_Reverse: 'Standing_Dumbbell_Reverse_Curl',
+  Curl_Zottman: 'Zottman_Curl',
+  Curl_Cable: 'Standing_Biceps_Cable_Curl',
+  DB_Shrug: 'Dumbbell_Shrug',
+  DB_Wrist: 'Seated_Dumbbell_Palms-Up_Wrist_Curl',
+  Squat_Free: 'Bodyweight_Squat',
+  Bridge: 'Butt_Lift_Bridge',
+  Abs_Crunch: 'Crunches',
+  Pushup_Close: 'Push-Ups_-_Close_Triceps_Position',
+  Pulldown: 'Wide-Grip_Lat_Pulldown',
+  Cable_Row: 'Seated_Cable_Rows',
+  Press_Legs: 'Leg_Press',
+  Press_Chest: 'Machine_Bench_Press',
+  Tri_Cable: 'Triceps_Pushdown'
+};
 for (const [id, name, grp, muscle, gear, tech] of [
   ["Band_Bayesian", "Curl Bayesian à l’élastique", "Bras", "biceps", "Élastique", ["Vérifie la bande et sa notice. Il faut un ancrage bas fixe prévu pour cet usage. Sans cet ancrage, choisis le curl haltères.", "Dos à l’ancrage, tiens la bande dans une main, paume vers l’avant. Garde le coude légèrement derrière le buste, sans forcer l’épaule.", "Fléchis le coude sans avancer le bras. Reviens lentement puis change de côté."]],
   ["Curl_Alternating", "Curl alterné haltères", "Bras", "biceps", "Haltères", ["Debout, tiens un haltère dans chaque main, coudes près du buste.", "Monte un côté en tournant la paume vers toi. Redescends avant de changer de bras."]],
@@ -1864,10 +1890,10 @@ for (const [id, name, grp, muscle, gear, tech] of [
   ["Press_Chest", "Presse pectorale", "Pectoraux", "chest", "Machine", ["Règle les poignées à hauteur de poitrine.", "Pousse devant toi puis ramène lentement les coudes."]],
   ["Tri_Cable", "Extension triceps poulie", "Bras", "triceps", "Machine", ["Face à la poulie haute, garde les coudes au corps.", "Pousse vers le bas puis laisse remonter les avant-bras."]],
   ["Curl_Cable", "Curl poulie", "Bras", "biceps", "Machine", ["Face à la poulie basse, prends la poignée paumes vers le haut.", "Plie les coudes sans balancer le buste puis redescends."]]
-]) EXERCISES.push({id, name, grp, prim: [muscle], sec: [], gear, tech, textOnly: true});
+]) EXERCISES.push({id, name, grp, prim: [muscle], sec: [], gear, tech, textOnly: !photoFolders[id]});
 const exById = id => EXERCISES.find(e => e.id === id);
 const exByName = name => EXERCISES.find(e => e.name === name);
-const exImg = (e, i) => `exercises/${e.id}/${i}.jpg`;
+const exImg = (e, i) => `exercises/${photoFolders[e.id] || e.id}/${i}.jpg`;
 const musclesFr = l => l.map(m => MUSCLES_FR[m] || m);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function exMuscleLine(e) {

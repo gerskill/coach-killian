@@ -1,5 +1,5 @@
 /* Coach Killian – service worker : app shell en cache, Open Food Facts en réseau */
-const CACHE = 'coach-killian-v29';
+const CACHE = 'coach-killian-v30';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './fullbody.js', './design.js', './manifest.json',
   ...['studio', 'nutrition', 'training', 'progress', 'coach'].flatMap(name => ['./' + name + '.css', './' + name + '.js']),
@@ -14,6 +14,7 @@ const SHELL = [
   './vendor/fonts/barlow-condensed/barlow-condensed-800.woff2',
   // photos du cycle guidé et des séances A et B (les autres se mettent en cache à la 1re ouverture)
   ...['Dumbbell_Bench_Press', 'Bent_Over_Barbell_Row', 'Split_Squat_with_Dumbbells', 'Standing_Military_Press', 'Dumbbell_Bicep_Curl',
+    'Dumbbell_Rear_Lunge', 'Standing_Dumbbell_Press', 'Chin-Up', 'Dumbbell_Lunges', 'Bent_Over_Two-Dumbbell_Row', 'Pushups',
     'Hammer_Curls', 'Goblet_Squat', 'One-Arm_Dumbbell_Row', 'Side_Lateral_Raise', 'Incline_Dumbbell_Press', 'Dumbbell_Shoulder_Press',
     'Barbell_Deadlift', 'Dips_-_Chest_Version', 'Pullups', 'Barbell_Hip_Thrust', 'Lying_Triceps_Press']
     .flatMap(id => [`./exercises/${id}/0.jpg`, `./exercises/${id}/1.jpg`])

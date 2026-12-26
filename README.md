@@ -4,15 +4,17 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v29** · cache du service worker **`coach-killian-v29`**
+- **Version actuelle :** appli **v30** · cache du service worker **`coach-killian-v30`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
 
-## Nouveautés v29
+## Nouveautés v30
+
+- Deux photos par mouvement directement sur la séance et pendant les séries, agrandissables et disponibles hors ligne après la mise à jour. Les fentes arrière utilisent la paire Dumbbell_Rear_Lunge. Les 46 fichiers photo ajoutés proviennent de free-exercise-db.
 
 - Un seul départ dans Séance, suivi de l’échauffement puis des six exercices polyarticulaires. La saisie se fait au fil des séries. Les tractions avec appui des pieds sont distinguées des tractions libres.
-- La bibliothèque facultative est repliée sous la séance. Elle propose une recherche et des filtres par groupe musculaire, matériel ou curl. Les nouveaux mouvements disposent de fiches techniques textuelles.
+- La bibliothèque facultative est repliée sous la séance. Elle propose une recherche et des filtres par groupe musculaire, matériel ou curl. Les mouvements sans photo conservent une fiche technique textuelle.
 - Dans Séance, le programme principal garde les mêmes six mouvements pendant 42 jours à partir de la première séance enregistrée. Le calendrier prévoit 21 séances. En cas de décalage, la séance suivante respecte un jour de repos après la dernière séance réalisée.
 - Environ 1 h 09 avec échauffement, séries légères, 15 séries de travail et pauses. Les pauses démarrent à la validation de chaque étape. Compter 30 s entre les étapes d’échauffement, 1 min 30 après la série légère et entre les séries de travail, et 2 min 30 pour changer d’exercice. À 90 minutes, la séance s’arrête et les séries validées restent à enregistrer.
 - Au bilan, la première et la dernière séance comparables déterminent les variantes proposées. Pour chaque mouvement, il faut toutes les séries à charge uniforme dans chaque séance, et une hausse de charge ou du total des répétitions sans baisse de l’autre indicateur. Au poids du corps, les répétitions sont comparées à assistance identique. On peut conserver les exercices.
@@ -63,7 +65,7 @@ Six onglets en bas de l’écran :
 | **Aujourd’hui** | Journal du jour, anneaux kcal / protéines / glucides / lipides, repas, shaker en 1 tap, graphique des 7 derniers jours |
 | **Ajouter** | Recherche, scan et dictée du code-barres, favoris, repas rapides, photo du repas (IA), aliments de base, saisie manuelle |
 | **Recettes** | Sous-onglets **Recettes**, **Courses**, **Frigo** |
-| **Séance** | Séance A ou B, échauffement, minuteur, bibliothèque d’exercices, historique |
+| **Séance** | Full body guidé, échauffement, minuteur, bibliothèque d’exercices, historique |
 | **Progrès** | Poids, nutrition sur 7 jours, progression par exercice, bilan de la semaine, photos physique, carte coach, amis |
 | **Réglages** | Compte et synchro, objectifs, repas rapides, shaker, choix de l’assistant, sauvegarde, confidentialité, crédits |
 
@@ -152,7 +154,7 @@ La séance suivante est l’autre lettre que la dernière enregistrée (A puis B
 - **Minuteur de repos** après une série validée : 2 min 30 pour les polyarticulaires, 1 min 30 pour l’isolation, 3 min pour le soulevé de terre. Barre persistante, ±15 s, continue si on change d’onglet ou si l’écran se verrouille. Fin : vibration (Android) et bip (Web Audio).
 - Durée estimée de la séance (échauffement + séries + repos) et temps restant.
 - Vue de la semaine (séance faite / prévue / repos) et série de séances consécutives.
-- **Bibliothèque d’exercices** : 23 exercices, photos début et fin du mouvement, muscles, technique en français. Source : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domaine public).
+- **Bibliothèque d’exercices** : 57 exercices, dont 47 avec photos. Muscles et technique en français. Source : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domaine public).
 
 ### Progrès
 
@@ -201,7 +203,7 @@ coach-killian/
 ├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v29
+├── sw.js                   service worker, cache coach-killian-v30
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels
@@ -235,7 +237,7 @@ coach-killian/
 
 ### Service worker
 
-`sw.js` précache la coquille de l’appli (HTML, CSS, JS, icônes, polyfill code-barres, supabase-js, polices, photos des exercices des séances A et B). Les autres images d’exercices sont mises en cache à la première ouverture. Les requêtes vers Open Food Facts ne sont pas mises en cache. Stratégie : réponse du cache si présente, sinon réseau, avec mise à jour du cache en arrière-plan.
+`sw.js` précache la coquille de l’appli (HTML, CSS, JS, icônes, polyfill code-barres, supabase-js, polices, photos des exercices du cycle guidé et des séances A et B). Les autres images d’exercices sont mises en cache à la première ouverture. Les requêtes vers Open Food Facts ne sont pas mises en cache. Stratégie : réponse du cache si présente, sinon réseau, avec mise à jour du cache en arrière-plan.
 
 Quand on modifie un fichier de l’appli, il faut incrémenter le nom du cache dans `sw.js` pour que les appareils déjà installés récupèrent la nouvelle version. `README.md` n’est pas dans ce cache.
 

@@ -114,6 +114,15 @@ window.FullBody = (() => {
       ${results.some(r => r.improved) ? btn('rotate', 'Adopter les variantes proposées', 'success') : ''}
       ${btn('repeat', 'Repartir avec les mêmes exercices')}`;
   }
+  function photos(item, index) {
+    const ex = exByName(item.name);
+    if (!ex || ex.textOnly) return '';
+    const labels = ex.id === 'DB_Reverse_Lunge' ? ['Debout', 'Pas en arrière'] : ['Départ', 'Mouvement'];
+    return `<div class="fb-photos">${labels.map((label, frame) =>
+      `<button type="button" data-fb="info-${index}" data-frame="${frame}" aria-label="Agrandir · ${esc(item.name)} · ${label}">
+        <img src="${exImg(ex, frame)}" alt="${esc(item.name)} · ${label}" width="850" height="567">
+        <span>${label}</span></button>`).join('')}</div>`;
+  }
   function overview(plan) {
     const today = todayKey();
     const legacy = S.draft?.t0 || S.plus.training?.draft;
@@ -135,6 +144,7 @@ window.FullBody = (() => {
         const last = lastPerf(item.name);
         return `<div class="fb-item"><b>${i+1}. ${esc(item.name)}</b>
           <span>${item.sets} × ${item.reps}</span>
+          ${photos(item,i)}
           ${last ? `<small>Dernière séance · ${esc(last.sets.map(setTxt).join(' · '))}</small>` : ''}
           ${exByName(item.name) ? btn('info-'+i,'Technique','ghost small') : `<small>${esc(item.cue)}</small>`}</div>`;
       }).join('')}
@@ -169,6 +179,7 @@ window.FullBody = (() => {
       content = `<p class="fb-notice" id="fb-pause" role="status" ${S.rest?.guided === 'pause' ? '' : 'hidden'}>Pause en cours · attends la fin du chrono avant de reprendre.</p>
         <p class="fb-kicker">${work ? 'Exercice ' + (step.i+1) + '/6 · ' : step.kind === 'warm' ? 'Étape ' + (draft.pos+1) + '/' + warmCount + ' · ' : ''}${label(step)}${work ? ' sur ' + item.sets : ''}</p>
         <h3>${esc(step.name)}</h3><p class="hint">${esc(step.cue)}</p>
+        ${item ? photos(item,step.i) : ''}
         ${item && exByName(step.name) ? btn('info-'+step.i, 'Voir la technique', 'ghost small') : ''}
         ${work ? `<p><b>${esc(item.reps)} répétitions</b> · garde 2 en réserve</p>
           ${previous ? `<p class="hint">Dernière fois · ${esc(setTxt(previous))}</p>` : ''}
@@ -286,7 +297,7 @@ window.FullBody = (() => {
     const action = button.dataset.fb, draft = data().draft;
     if (action.startsWith('info-')) {
       const item = (draft?.items || schedule().items)[Number(action.slice(5))];
-      return openExercise(exByName(item.name).id);
+      return openExercise(exByName(item.name).id, button.dataset.frame === '1' ? 1 : 0);
     }
     if (action === 'legacy') return openFreeTraining();
     if (action === 'start') begin();
