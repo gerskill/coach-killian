@@ -9,7 +9,8 @@
       if (!f || !c) return;
       const pct = parseFloat(f.style.width) || 0, C = 2 * Math.PI * 19;
       c.style.strokeDasharray = C; c.style.strokeDashoffset = C * (1 - Math.min(pct, 100) / 100);
-      if (t) t.textContent = Math.round(pct) + ' %';
+      const label = Math.round(pct) + ' %';
+      if (t && t.textContent !== label) t.textContent = label;
     });
   }
   /* en-tête : date complète au-dessus du titre */

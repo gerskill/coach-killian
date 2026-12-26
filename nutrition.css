@@ -1,0 +1,27 @@
+#nutritionLab{grid-column:1/-1;min-width:0;font-size:.9rem;font-variant-numeric:tabular-nums}
+#nutritionLab h2,#nutritionLab h3{font-family:"Barlow Condensed",system-ui,sans-serif}
+#nutritionLab h3{font-size:1.18rem;line-height:1.12;margin:5px 0 8px}
+#nutritionLab p{margin:8px 0 12px;line-height:1.45}
+#nutritionLab strong{color:var(--accent);font-size:.84rem}
+#nutritionLab .nl-over{color:var(--accent2);font-weight:600}
+#nutritionLab .nl-tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card2);padding:4px;border-radius:14px;margin:12px 0}
+#nutritionLab .nl-tabs button{border:0;min-height:42px;border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:clamp(.72rem,3vw,.88rem);font-weight:700;padding:2px;cursor:pointer}
+#nutritionLab button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#nutritionLab .nl-grid,#nutritionLab .nl-week{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+#nutritionLab article{display:flex;flex-direction:column;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card2)}
+#nutritionLab .nl-week article{margin-top:10px}
+#nutritionLab .nl-row,#nutritionLab .nl-buy{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto}
+#nutritionLab .nl-row{align-items:end}
+#nutritionLab .nl-row>*{flex:1 1 auto;min-width:0}
+#nutritionLab .btn{min-height:42px;padding:0 8px}
+#nutritionLab label{display:grid;gap:4px;color:var(--text);font-size:.84rem;margin-top:6px;min-width:0}
+#nutritionLab input,#nutritionLab select{font-size:16px;min-width:0;width:100%;padding:8px}
+#nutritionLab .nl-buy{border-top:1px solid var(--line);padding:6px 0}
+#nutritionLab .nl-buy label:first-child{display:flex;align-items:center;gap:10px;flex:1}
+#nutritionLab .nl-buy label:last-child{width:82px}
+#nutritionLab input[type=checkbox]{width:21px;height:21px;min-height:21px;accent-color:var(--accent);flex:none}
+#nutritionLab input:checked+span{text-decoration:line-through;color:var(--muted)}
+#nutritionLab :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:370px){
+  #nutritionLab .nl-tabs{grid-template-columns:repeat(2,1fr)}
+}

@@ -21,6 +21,20 @@ function appContext() {
   return { context, friendsCard };
 }
 
+test('migration du journal et restauration de la récupération sans changer le programme A/B', () => {
+  const { context } = appContext();
+  const result = vm.runInContext(`
+    S = migrate({log: {'2026-12-01': [{id: 'old', kcal: 123}]}});
+    S.plus.wellness = {'2026-12-01': {water: 250}};
+    const docs = localDocs();
+    delete S.plus.wellness;
+    applyDoc('studio:wellness', docs['studio:wellness']);
+    S.workouts = [{date: '2026-12-01', type: 'A'}, {date: '2026-12-02', type: 'Lab'}];
+    [S.plus.level, S.log['2026-12-01'][0].kcal, S.plus.wellness['2026-12-01'].water, suggestedType()]
+  `, context);
+  assert.deepEqual(Array.from(result), ['regular', 123, 250, 'B']);
+});
+
 test('seuls ChatGPT et Grok sont proposés, y compris après restauration', () => {
   const { context } = appContext();
   for (const [model, expected] of [['grok', 'https://grok.com/'], ['chatgpt', 'https://chatgpt.com/'], ['ancien', 'https://chatgpt.com/']]) {

@@ -4,10 +4,19 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v17** · cache du service worker **`coach-killian-v21`**
+- **Version actuelle :** appli **v24** · cache du service worker **`coach-killian-v24`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v24
+
+- Réglages : choix du niveau et des cartes de la journée. Depuis la v17, ouvrir en ligne puis relancer après le téléchargement. Ne pas effacer les données du site. Pour les prochaines versions, utiliser « Vérifier les mises à jour » puis « Actualiser ».
+- Nutrition : propositions selon les macros restantes, planning, courses en CHF, conversion cru/cuit et apports renseignés. Les valeurs inconnues ne sont pas des zéros.
+- Séance : programmes modifiables, carte musculaire, séries avec RIR et RPE, repos, supersets, séries dégressives et cycles à avancer manuellement. Les démonstrations alternent deux photos.
+- Progrès : hydratation, ressenti, mensurations, graphiques sur 7/30/90 jours, comparaison photo locale et export CSV mensuel.
+- Coach : XP, badges, défis à deux avec saisie manuelle, demandes modifiables à copier dans ChatGPT ou Grok. Aucun envoi automatique aux assistants.
+- Avec la synchro activée, les programmes, données de forme, défis et plans nutrition sont synchronisés par rubrique. Éviter les modifications simultanées de la même rubrique hors ligne sur deux appareils.
 
 ---
 
@@ -170,7 +179,8 @@ coach-killian/
 ├── app.js                  toute la logique métier
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v21
+├── sw.js                   service worker, cache coach-killian-v24
+├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels
 ├── icons/                  icônes 192, 512, maskable, apple-touch

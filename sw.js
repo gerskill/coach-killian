@@ -1,7 +1,8 @@
 /* Coach Killian – service worker : app shell en cache, Open Food Facts en réseau */
-const CACHE = 'coach-killian-v21';
+const CACHE = 'coach-killian-v24';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './design.js', './manifest.json',
+  ...['studio', 'nutrition', 'training', 'progress', 'coach'].flatMap(name => ['./' + name + '.css', './' + name + '.js']),
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   // lecteur de codes-barres pour iPhone (polyfill + wasm locaux, utilisables hors ligne)
   './vendor/barcode-detector/barcode-detector.ponyfill.js', './vendor/barcode-detector/zxing_reader.wasm',
@@ -17,7 +18,14 @@ const SHELL = [
     .flatMap(id => [`./exercises/${id}/0.jpg`, `./exercises/${id}/1.jpg`])
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map(path => new Request(path, { cache: 'reload' })));
+    if (await caches.has('coach-killian-v21')) await self.skipWaiting();
+  })());
+});
+self.addEventListener('message', event => {
+  if (event.data === 'install-release') event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('coach-killian-') && k !== CACHE).map(k => caches.delete(k))))
@@ -27,14 +35,17 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => {
-      const net = fetch(req).then(res => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-        return res;
-      }).catch(() => hit || caches.match('./index.html'));
-      return hit || net;
-    })
-  );
+  if (!url.href.startsWith(self.registration.scope)) return;
+  e.respondWith(caches.open(CACHE).then(async cache => {
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      const response = await fetch(req);
+      if (response.ok && req.destination === 'image') await cache.put(req, response.clone());
+      return response;
+    } catch (error) {
+      if (req.mode === 'navigate') return cache.match('./index.html');
+      throw error;
+    }
+  }));
 });

@@ -1,0 +1,49 @@
+body .topbar { flex-wrap:nowrap; justify-content:space-between }
+.topbar .brand { display:grid; grid-template-columns:40px 1fr; align-items:center }
+.topbar .monogram { display:block }
+.topbar #title { font-size:24px }
+#settingsLink { display:grid; place-items:center; width:44px; height:44px; border-radius:50% }
+#settingsLink .i { width:23px; height:23px }
+.page-tools,#releaseNotice { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:14px }
+.page-tools { min-height:42px }
+#pageTitle { font:700 clamp(23px,6.6vw,32px)/1 "Barlow Condensed",system-ui,sans-serif; margin:0 }
+#datenav[style*="hidden"],#releaseNotice[hidden],#view-today>[hidden] { display:none!important }
+#moduleChoices { margin:16px 0 }
+#moduleChoices label { display:flex; gap:10px; align-items:center; min-height:44px; border-top:1px solid var(--line) }
+#moduleChoices input { accent-color:var(--accent); width:20px }
+#trajectory { grid-column:1/-1; margin-bottom:12px }
+.journey { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:18px; width:100%; padding:14px 18px; background:linear-gradient(115deg,#222453,#392d71 64%,#44357c); color:white; border:1px solid #ffffff28; border-radius:20px; text-align:left; cursor:pointer }
+.journey small { color:#dedaff; font:600 12px system-ui }
+.journey strong { font:700 30px/1.2 "Barlow Condensed",system-ui; display:block }
+.journey em { font:500 15px system-ui }
+.journey-track { padding:10px 0; background:repeating-linear-gradient(95deg,#dedaff60 0 1px,transparent 1px 9px) center/100% 5px no-repeat; background-position:center bottom }
+.journey-track span,.journey-track i { display:block; height:5px; border-radius:9px; background:#ffffff35 }
+.journey-track i { position:relative; background:#67ebd9; transition:width .4s }
+.journey-track i:after { content:""; position:absolute; width:11px; height:11px; right:-6px; top:-3px; border-radius:50%; background:white; box-shadow:0 0 12px #67ebd9 }
+.guidance { grid-column:1/-1; font:500 13px/1.45 system-ui; color:#e3e0ff }
+#view-today>* { min-width:0 }
+#view-today .gauges { order:1 }
+#dailyLab { order:2 }
+#trainHome { order:3 }
+#nutritionLab { order:4 }
+#view-today>.card:has(#entries) { order:5 }
+#view-today>.card:has(#weekChart) { order:6 }
+#view-today.active { display:flex; flex-direction:column }
+.card, .sheet { overflow-wrap:anywhere }
+.view input,.view select { min-width:0; max-width:100% }
+.view details summary { cursor:pointer }
+.tabbar .tab { font-size:clamp(9px,2.6vw,12px) }
+@media(min-width:900px){
+  #view-today.active { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #trajectory { margin:0 }
+  #view-today>.gauges { grid-column:1; grid-row:span 2 }
+  #nutritionLab { grid-column:1/-1 }
+}
+@media(max-width:370px){
+  .page-tools { flex-wrap:wrap }
+  .journey { gap:12px; padding:12px }
+  #pageTitle { font-size:20px }
+  .tabbar.tabbar { left:4px!important; right:4px!important }
+}
+#nutritionLab { scroll-margin-top: 110px }
+body:has(#trainingLab [data-tl="start"], #trainingLab [data-tl="finish"]) #sessSticky { display:none!important }

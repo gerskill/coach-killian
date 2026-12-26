@@ -338,6 +338,7 @@ const allRecipes = () => RECIPES.concat(S.myRecipes || []);
 function freshState() {
   return {
     version: 1,
+    plus: { level: 'regular', hidden: [] },
     presetsRev: PRESETS_REV,
     goals: { ...DEFAULT_GOALS },
     profile: { startW: 64, goalW: 75 },
@@ -369,6 +370,7 @@ function load() {
 }
 function migrate(d) {
   const st = Object.assign(freshState(), d);
+  if (!st.plus || typeof st.plus !== 'object' || Array.isArray(st.plus)) st.plus = freshState().plus;
   const rev = +d.presetsRev || 1;
   for (let v = rev + 1; v <= PRESETS_REV; v++) {
     for (const id of PRESETS_ADDED[v] || []) {
@@ -418,6 +420,7 @@ function totals(k = curDate) {
 }
 function addEntry(item, qtyLabel, photo) {
   const e = { id: uid(), t: Date.now(), name: item.name, kcal: r0(item.kcal), p: r1(item.p), g: r1(item.g), l: r1(item.l), qty: qtyLabel || '' };
+  if (item.micro) e.micro = item.micro;
   if (photo) e.photo = photo;
   (S.log[curDate] ||= []).push(e);
   save(); renderToday();
@@ -429,7 +432,10 @@ function delEntry(id) {
   if (!S.log[curDate].length) delete S.log[curDate];
   save(); renderToday();
 }
-function scaled(item, m) { return { name: item.name, kcal: item.kcal * m, p: item.p * m, g: item.g * m, l: item.l * m }; }
+function scaled(item, m) {
+  const micro = item.micro && Object.fromEntries(Object.entries(item.micro).map(([key, value]) => [key, value * m]));
+  return { name: item.name, kcal: item.kcal * m, p: item.p * m, g: item.g * m, l: item.l * m, micro };
+}
 const portionLabel = m => (m === 1 ? '1 portion' : m === 0.5 ? '½ portion' : `${String(m).replace('.', ',')} portions`);
 
 /* ---------- Rendu : Aujourd'hui ---------- */
@@ -466,6 +472,7 @@ function renderToday() {
   renderWeekChart('#weekChart', curDate);
   renderShakerBtn(); renderBackupBanner(); renderFavs(); renderTrainHome($('#trainHome'));
   $('#addFor').textContent = `Ajout pour : ${dateLabel(curDate).toLowerCase()} (${parseKey(curDate).toLocaleDateString('fr-FR')})`;
+  window.refreshStudio?.('today');
 }
 
 function weekData(endKey) {
@@ -960,6 +967,7 @@ function offToFood(p) {
   let kcal = n['energy-kcal_100g'];
   if (kcal == null && n.energy_100g != null) kcal = n.energy_100g / 4.184;
   const food = {
+    micro: window.nutritionFromOFF?.(n),
     name: offName(p),
     kcal: +kcal || 0, p: +n.proteins_100g || 0, g: +n.carbohydrates_100g || 0, l: +n.fat_100g || 0, code: p.code
   };
@@ -1806,6 +1814,7 @@ function openExercise(id, img = 0) {
     <p class="hint">${esc(e.grp)}${prog.length ? ` · dans ta séance ${prog.join(' et ')}` : ''}</p>
     <div class="exv-seg seg" id="exvSeg"><button data-exi="0" class="${img === 0 ? 'active' : ''}">Début</button><button data-exi="1" class="${img === 1 ? 'active' : ''}">Fin</button></div>
     <img class="exv-img" id="exvImg" src="${exImg(e, img)}" alt="${esc(e.name)} – ${img ? 'fin' : 'début'} du mouvement">
+    <button class="btn ghost block" id="exPlay">Alterner les deux positions</button>
     <p class="ex-mus">${exMuscleLine(e)}</p>
     <h4>Technique</h4>
     <ol class="steps">${e.tech.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
@@ -1813,8 +1822,20 @@ function openExercise(id, img = 0) {
     <button class="btn ghost block r-close" data-close>Fermer</button>`);
   let cur = img;
   const set = i => { cur = i; $('#exvImg').src = exImg(e, i); $('#exvImg').alt = `${e.name} – ${i ? 'fin' : 'début'} du mouvement`; $$('#exvSeg button').forEach(b => b.classList.toggle('active', +b.dataset.exi === i)); };
-  $('#exvSeg').onclick = ev => { const b = ev.target.closest('[data-exi]'); if (b) set(+b.dataset.exi); };
-  $('#exvImg').onclick = () => set(1 - cur);
+  const play = $('#exPlay');
+  let timer;
+  const stop = () => {
+    clearInterval(timer);
+    timer = null;
+    play.textContent = 'Alterner les deux positions';
+  };
+  play.onclick = () => {
+    if (timer) return stop();
+    play.textContent = 'Pause';
+    timer = setInterval(() => play.isConnected ? set(1 - cur) : stop(), 1200);
+  };
+  $('#exvSeg').onclick = ev => { const button = ev.target.closest('[data-exi]'); if (button) { stop(); set(+button.dataset.exi); } };
+  $('#exvImg').onclick = () => { stop(); set(1 - cur); };
 }
 let exLibGroup = 'all';
 function renderExLib() {
@@ -1830,7 +1851,10 @@ function renderExLib() {
 
 /* ---------- Entraînement ---------- */
 function lastWorkout() { return S.workouts.slice().sort((a, b) => (a.date + a.t).localeCompare(b.date + b.t)).pop(); }
-function suggestedType() { const w = lastWorkout(); return w ? (w.type === 'A' ? 'B' : 'A') : 'A'; }
+function suggestedType() {
+  const previous = S.workouts.filter(item => ['A', 'B'].includes(item.type)).sort(byWDate).at(-1);
+  return previous?.type === 'A' ? 'B' : 'A';
+}
 function newDraft(type) {
   return { type, ex: WORKOUTS[type].map(e => ({ name: e.name, sets: Array.from({ length: e.sets }, () => ({ w: '', r: '', ok: false })) })) };
 }
@@ -2494,7 +2518,7 @@ async function publishCard(force) {
   if (!S.profile.pseudo) S.profile.pseudo = who;
   friendCode();
   const last = lastWorkout(), lastSess = last ? {
-    name: 'Séance ' + last.type, date: last.date,
+    name: last.type === 'Lab' ? 'Séance personnalisée' : 'Séance ' + last.type, date: last.date,
     duration: last.sec ? Math.round(last.sec / 60) : null,
     sets: last.ex.reduce((a, e) => a + e.sets.filter(s => s.r).length, 0),
     volume: r2(last.ex.reduce((a, e) => a + e.sets.reduce((b, s) => b + (+s.w || 0) * (+s.r || 0), 0), 0) / 1000)
@@ -2630,7 +2654,7 @@ async function pickCardPhoto() {
 
 function lastSessionSummary(w) {
   if (!w) return null;
-  return { name: 'Séance ' + w.type, date: w.date, duration: w.sec ? Math.round(w.sec / 60) : null, sets: w.ex.reduce((a, e) => a + e.sets.filter(s => s.r).length, 0), volume: r2(w.ex.reduce((a, e) => a + e.sets.reduce((b, s) => b + (+s.w || 0) * (+s.r || 0), 0), 0) / 1000) };
+  return { name: w.type === 'Lab' ? 'Séance personnalisée' : 'Séance ' + w.type, date: w.date, duration: w.sec ? Math.round(w.sec / 60) : null, sets: w.ex.reduce((a, e) => a + e.sets.filter(s => s.r).length, 0), volume: r2(w.ex.reduce((a, e) => a + e.sets.reduce((b, s) => b + (+s.w || 0) * (+s.r || 0), 0), 0) / 1000) };
 }
 function renderTrain() {
   if (!S.draft) { S.draft = newDraft(suggestedType()); save(); }
@@ -2638,7 +2662,7 @@ function renderTrain() {
   $('#sessionTitle').textContent = `Full body ${d.type}`;
   $$('#sessionSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === d.type));
   $('#sessionHint').textContent = lw
-    ? `Dernière séance : ${lw.type} (${dateLabel(lw.date).toLowerCase()}). Séance conseillée : ${sug}.`
+    ? `Dernière séance : ${lw.labTitle || lw.type} (${dateLabel(lw.date).toLowerCase()}). Séance conseillée : ${sug}.`
     : 'Première séance : on commence par la A. Ensuite tu alternes A / B, un jour sur deux.';
   { const w = d.warm || {}, warmLeft = (w.skip || (w.done || []).length >= warmupPlan(d.type).items.length) ? 0 : warmupSeconds();
     const total = warmupSeconds() + sessionSeconds(d.type), left = warmLeft + sessionSeconds(d.type, d, true);
@@ -2668,7 +2692,7 @@ function renderTrain() {
   $('#sessionHistory').innerHTML = hist.length ? hist.map(w => {
     const vol = w.ex.reduce((a, e) => a + e.sets.reduce((b, s) => b + (+s.w || 0) * (+s.r || 0), 0), 0);
     const nSets = w.ex.reduce((a, e) => a + e.sets.filter(s => s.r).length, 0);
-    return `<li><div class="e-main"><div class="e-name">Full body ${w.type}${w.pr?.length ? ` <span class="pr-badge" title="${esc(w.pr.join(', '))}">🏆 ${w.pr.length} record${w.pr.length > 1 ? 's' : ''}</span>` : ''}</div>
+    return `<li><div class="e-main"><div class="e-name">${w.type === 'Lab' ? esc(w.labTitle) : 'Full body ' + esc(w.type)}${w.pr?.length ? ` <span class="pr-badge" title="${esc(w.pr.join(', '))}">🏆 ${w.pr.length} record${w.pr.length > 1 ? 's' : ''}</span>` : ''}</div>
       <div class="e-sub">${parseKey(w.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })} · ${nSets} séries · ${fmt(vol)} kg soulevés</div></div>
       <button class="del" data-delw="${w.id}" aria-label="Supprimer">✕</button></li>`;
   }).join('') : '<li class="empty">Aucune séance enregistrée.</li>';
@@ -2676,6 +2700,7 @@ function renderTrain() {
   if (!$('#trainHomeSess')) { const h = document.createElement('div'); h.id = 'trainHomeSess'; h.className = 'card train-home'; const card = $('#sessionTitle')?.closest('.card'); if (card) card.parentNode.insertBefore(h, card); }
   renderTrainHome($('#trainHomeSess'));
   renderSessSticky(); tickSessChrono();
+  window.refreshStudio?.('train');
 }
 function finishSession() {
   const d = S.draft;
@@ -2725,6 +2750,7 @@ function renderProgress() {
     <div class="stat"><b>${wd.length}/7</b><span>jours remplis</span></div>
     <div class="stat"><b>${S.workouts.filter(w => w.date >= addDays(todayKey(), -6)).length}</b><span>séances (7 j)</span></div>`;
   renderReview(); renderExChart(); renderPhysique(); renderPlayerCard(); renderFriends();
+  window.refreshStudio?.('progress');
 }
 
 /* ---------- Réglages ---------- */
@@ -2942,7 +2968,7 @@ const isFav = x => (S.favs || []).some(f => favKey(f) === favKey(x));
 function toggleFav(x, e) {
   S.favs ||= [];
   if (isFav(x)) { S.favs = S.favs.filter(f => favKey(f) !== favKey(x)); toast('Retiré des favoris'); }
-  else { S.favs.push({ id: 'f-' + uid(), e: e || x.e || '⭐', name: x.name, kcal: r0(x.kcal), p: r1(x.p), g: r1(x.g), l: r1(x.l), qty: x.qty || '' }); toast(`⭐ « ${x.name} » ajouté aux favoris`); }
+  else { S.favs.push({ id: 'f-' + uid(), e: e || x.e || '⭐', name: x.name, micro: x.micro, kcal: r0(x.kcal), p: r1(x.p), g: r1(x.g), l: r1(x.l), qty: x.qty || '' }); toast(`⭐ « ${x.name} » ajouté aux favoris`); }
   save(); renderFavs();
 }
 function renderFavs() {
@@ -3163,7 +3189,8 @@ async function analyzePhysique() {
  * instantané par jour dans IndexedDB (7 derniers) et on rappelle chaque semaine d'enregistrer
  * un fichier dans Fichiers / iCloud (feuille de partage iOS). */
 const SNAP_KEEP = 7;
-const hasData = st => !!(Object.keys(st.log || {}).length || (st.workouts || []).length || (st.weights || []).length);
+const hasData = st => !!(Object.keys(st.log || {}).length || st.workouts?.length || st.weights?.length ||
+  studioSections.some(section => Object.keys(st.plus?.[section] || {}).length));
 let persistState = null, snapTimer = null, wipedSnap = null;
 async function requestPersist() {
   try {
@@ -3286,10 +3313,12 @@ function hstr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33
 const canon = v => (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v ?? null));
 const hv = v => hstr(canon(v));
 
+const studioSections = ['nutrition', 'training', 'wellness', 'coach'];
 function localDocs() {
   const d = {
     profile: { goals: S.goals, profile: S.profile },
     presets: S.presets,
+    dashboard: { level: S.plus.level || 'regular', hidden: S.plus.hidden || [] },
     prefs: { model: assistant().id, shakerId: S.shakerId || 'shaker', kcalBump: S.kcalBump || '', lastBackup: S.lastBackup || 0 },
     draft: S.draft || null,
     courses: C,
@@ -3297,6 +3326,10 @@ function localDocs() {
     workouts: S.workouts || [], weights: S.weights || [], favs: S.favs || [], myRecipes: S.myRecipes || [], cardAlbum: S.cardAlbum || []
   };
   for (const [k, l] of Object.entries(S.log)) if (Array.isArray(l) && l.length) d['log:' + k] = l;
+  for (const section of studioSections) {
+    if (S.plus[section] != null) d['studio:' + section] = S.plus[section];
+    else if (SY.rows['studio:' + section]) d['studio:' + section] = {};
+  }
   return d;
 }
 const docOf = (d, k) => d[k] ?? (isCollKey(k) ? [] : null);
@@ -3311,13 +3344,25 @@ function sortColl(k, items) {
 function applyDoc(k, v) {
   if (k.startsWith('log:')) { const day = k.slice(4); if (Array.isArray(v) && v.length) S.log[day] = sortColl(k, v); else delete S.log[day]; return; }
   switch (k) {
+    case 'dashboard':
+      if (v && typeof v === 'object') {
+        S.plus.level = v.level || 'regular';
+        S.plus.hidden = Array.isArray(v.hidden) ? v.hidden : [];
+      }
+      break;
     case 'profile': if (v?.goals) S.goals = { ...DEFAULT_GOALS, ...v.goals }; if (v?.profile) S.profile = { ...S.profile, ...v.profile }; break;
     case 'presets': if (Array.isArray(v) && v.length) S.presets = v; break;
     case 'prefs': S.ai ||= {}; if (v?.model) S.ai.model = v.model; S.shakerId = v?.shakerId || 'shaker'; S.kcalBump = v?.kcalBump || ''; S.lastBackup = +v?.lastBackup || 0; break;
     case 'draft': S.draft = v || null; break;
     case 'courses': { const c = shopSanitize(v); if (c) C = c; break; }
     case 'frigo': if (v && typeof v === 'object') FR = { ...FR, ...v, saved: v.saved || {} }; break;
-    default: if (k in SYNC_COLL && Array.isArray(v)) S[k] = sortColl(k, v);
+    default: {
+      const section = k.slice(7);
+      if (k.startsWith('studio:') && studioSections.includes(section)) {
+        if (v && typeof v === 'object') S.plus[section] = v;
+        else delete S.plus[section];
+      } else if (k in SYNC_COLL && Array.isArray(v)) S[k] = sortColl(k, v);
+    }
   }
 }
 function persistLocal() { // écrit sans redéclencher la synchro
@@ -3714,6 +3759,7 @@ function show(view) {
   if (view === 'settings') renderSettings();
   if (view === 'add') renderPresets();
   if (view === 'recipes') { if (recipeMode === 'courses') renderShop(); else if (recipeMode === 'frigo') renderFrigo(); else renderRecipes(); }
+  if (view !== 'progress' && view !== 'train') window.refreshStudio?.(view);
   window.scrollTo(0, 0);
   history.replaceState(null, '', '#' + (view === 'recipes' && recipeMode !== 'recipes' ? recipeMode : view));
 }
@@ -3936,13 +3982,10 @@ function bind() {
 /* ---------- Démarrage ---------- */
 bind();
 renderAll();
-{ const h = (location.hash || '').slice(1); if (h === 'courses' || h === 'frigo') { recipeMode = h; setRecipeMode(h); } show(h === 'courses' || h === 'frigo' ? 'recipes' : ['today', 'add', 'recipes', 'train', 'progress', 'settings'].includes(h) ? h : 'today'); }
+{ const h = (location.hash || '').slice(1); if (h === 'courses' || h === 'frigo') { recipeMode = h; setRecipeMode(h); } show(h === 'courses' || h === 'frigo' ? 'recipes' : ['today', 'add', 'recipes', 'train', 'progress', 'coach', 'settings'].includes(h) ? h : 'today'); }
 initSync();
 // stockage : persistant si possible, instantané du jour, détection d'un effacement par iOS
 requestPersist();
 if (freshStart) idbAll('snaps').then(all => { const s = all.filter(x => x.data && hasData(x.data)).sort((a, b) => b.day.localeCompare(a.day))[0]; if (s && !hasData(S)) { wipedSnap = s; renderBackupBanner(); } }).catch(() => { });
 else dailySnapshot();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW', e)));
-}
 window.CoachKillian = { get recipes() { return RECIPES; }, allRecipes, recipeById, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill, sessionStreak, nextPlanned, weekStatus, coachLine, computeCard, compareComment, cardDetailHtml, shareCard, futCardHtml, cardTier, cardPos, cardTierLabel, startSession, cancelSession, friendCode, publishCard, loadFriends, get friends() { return friendsCache; } }; // pour le débogage / les tests
