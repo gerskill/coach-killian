@@ -346,7 +346,7 @@ function freshState() {
     workouts: [],     // [{ id, date, type, ex:[{name, sets:[{w,r}]}] }]
     weights: [],      // [{ date, kg }]
     draft: null,
-    ai: {},           // { model, usage:{month, n, usd} } – la clé API est stockée à part
+    ai: {},
     myRecipes: [],    // recettes enregistrées depuis le Frigo
     favs: [],         // repas favoris (1 tap dans Ajouter)
     shakerId: 'shaker', // repas du bouton « shaker en 1 tap »
@@ -438,6 +438,7 @@ function renderToday() {
   const t = totals(), G = S.goals;
   const C = 2 * Math.PI * 52, ratio = G.kcal ? t.kcal / G.kcal : 0;
   const ring = $('#kcalRing');
+  $('#energyPct').textContent = Math.round(ratio * 100) + ' %';
   ring.style.strokeDasharray = C;
   ring.style.strokeDashoffset = C * (1 - Math.min(ratio, 1));
   ring.classList.toggle('over', ratio > 1.05);
@@ -1215,38 +1216,44 @@ function stopScan() {
   if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
 }
 
-/* ---------- Photo + analyse IA (Claude) ---------- */
-/* La clé API n'est JAMAIS dans le code : Killian la colle dans Réglages, elle reste dans
- * le localStorage de son téléphone (clé séparée, hors sauvegarde exportée) et n'est envoyée
- * qu'à api.anthropic.com. */
-const AI_KEY_STORE = 'coachKillian.anthropicKey';
-const AI_ENDPOINT = 'https://api.anthropic.com/v1/messages';
-// modèles Claude actuels (docs.claude.com, oct. 2026) ; prix $/million de tokens [entrée, sortie]
-const AI_MODELS = [
-  { id: 'claude-haiku-5-5', label: 'Haiku 5.5 · rapide, économique', price: [0.10, 0.50], cost: 'Moins de 0,1 centime par photo' },
-  { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5 · plus précis', price: [2, 10], cost: 'Environ 1 centime par photo' }
+const assistants = [
+  { id: 'chatgpt', label: 'ChatGPT', url: 'https://chatgpt.com/' },
+  { id: 'grok', label: 'Grok', url: 'https://grok.com/' }
 ];
-const AI_DEFAULT_MODEL = AI_MODELS[0].id;
-const aiModel = () => AI_MODELS.find(m => m.id === S.ai?.model) || AI_MODELS[0];
-function getApiKey() { try { return localStorage.getItem(AI_KEY_STORE) || ''; } catch { return ''; } }
-function setApiKey(k) { if (k) localStorage.setItem(AI_KEY_STORE, k); else localStorage.removeItem(AI_KEY_STORE); }
-const maskKey = k => (k ? `${k.slice(0, 7)}••••••••${k.slice(-4)}` : '');
-const monthKey = () => todayKey().slice(0, 7);
-function aiUsage() {
-  S.ai ||= { model: AI_DEFAULT_MODEL };
-  if (!S.ai.usage || S.ai.usage.month !== monthKey()) S.ai.usage = { month: monthKey(), n: 0, usd: 0 };
-  return S.ai.usage;
-}
-function countAnalysis(usage, model) {
-  const u = aiUsage(); u.n++;
-  if (usage) {
-    const m = AI_MODELS.find(x => x.id === model) || aiModel();
-    const inTok = (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + (usage.cache_read_input_tokens || 0);
-    u.usd = Math.round((u.usd + (inTok * m.price[0] + (usage.output_tokens || 0) * m.price[1]) / 1e6) * 1e5) / 1e5;
-  }
-  save();
-}
+const assistant = () => assistants.find(item => item.id === S.ai?.model) || assistants[0];
+const AI_KEY_STORE = 'coachKillian.anthropicKey';
+try { localStorage.removeItem(AI_KEY_STORE); } catch {}
 
+function askAssistant(prompt, photos, field, accept, manual) {
+  const provider = assistant();
+  openSheet(`<h3>Avec ${provider.label}</h3>
+    <p class="hint">Vérifie le texte avant de le copier. Rien ne part automatiquement.</p>
+    <textarea id="requestText" aria-label="Demande à copier" rows="4"></textarea>
+    <div class="row mt8"><button class="btn grow" id="copyRequest">Copier</button>
+    <a class="btn ghost grow" href="${provider.url}" target="_blank" rel="noopener noreferrer">Ouvrir ${provider.label} ↗</a></div>
+    <p class="hint">Colle la demande dans la conversation${photos ? ' et joins ' + (photos === 1 ? 'la photo' : photos + ' photos dans l’ordre') + ' toi-même' : ''}. Reviens ici avec la réponse complète.</p>
+    <label>Réponse de ${provider.label}<textarea id="assistantReply" rows="3" placeholder="Colle le JSON ici"></textarea></label>
+    <p id="replyError" role="alert"></p>
+    <button class="btn block" id="readReply">Vérifier la réponse</button>
+    ${manual ? '<button class="btn ghost block mt8" id="withoutAI">Saisir sans IA</button>' : ''}
+    <button class="btn ghost block mt8" data-close>Annuler</button>`);
+  const request = $('#requestText');
+  request.value = prompt;
+  $('#copyRequest').onclick = async () => {
+    try { await navigator.clipboard.writeText(request.value); toast('Demande copiée'); }
+    catch { request.focus(); request.select(); toast('Copie le texte sélectionné'); }
+  };
+  if (manual) $('#withoutAI').onclick = manual;
+  $('#readReply').onclick = () => {
+    try {
+      const result = extractJSON($('#assistantReply').value);
+      if (!Array.isArray(result[field])) throw new Error();
+      accept(result, provider.id);
+    } catch {
+      $('#replyError').textContent = 'Réponse incompatible. Vérifie le JSON ou demande une nouvelle réponse.';
+    }
+  };
+}
 class AIError extends Error {
   constructor(kind, msg, retry) { super(msg); this.kind = kind; this.retry = !!retry; }
 }
@@ -1268,61 +1275,15 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour ni bloc de code
 Les nombres sont des nombres JSON (pas de texte, pas d'unité). "remarque" : une phrase courte en français (ce qui est incertain, ou un conseil pour mieux estimer). Si la photo ne montre pas de nourriture, renvoie "aliments": [] et explique-le dans "remarque".`;
 }
 
-function buildAIRequest(b64, precision, model, withEffort = true) {
-  const body = {
-    model: model || aiModel().id,
-    max_tokens: 3000,
-    messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
-      { type: 'text', text: aiPrompt(precision) }
-    ] }]
-  };
-  if (withEffort) body.output_config = { effort: 'low' }; // moins de réflexion = moins cher et plus rapide
-  return body;
-}
-async function callClaude(body, key) {
-  if (navigator.onLine === false) throw new AIError('offline', 'Pas de connexion internet. L\u2019analyse a besoin du réseau : réessaie quand tu as du réseau, ou enregistre la photo sans analyse.', true);
-  let res;
-  try {
-    res = await fetch(AI_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify(body)
-    });
-  } catch (e) {
-    throw new AIError('offline', 'Impossible de joindre Claude (réseau coupé ou instable). Vérifie ta connexion puis réessaie.', true);
-  }
-  let data = null;
-  try { data = await res.json(); } catch { /* corps vide */ }
-  if (res.ok) return data;
-  const type = data?.error?.type || '', msg = String(data?.error?.message || '');
-  if (/credit balance|billing|crédit/i.test(msg)) throw new AIError('credit', 'Ton crédit Anthropic est épuisé. Ajoute des crédits sur console.anthropic.com (Settings → Billing), puis réessaie.');
-  if (res.status === 401 || type === 'authentication_error') throw new AIError('auth', 'Clé API invalide ou supprimée. Vérifie-la (ou crée-en une nouvelle sur console.anthropic.com) et colle-la dans Réglages.');
-  if (res.status === 403 || type === 'permission_error') throw new AIError('auth', 'Cette clé n\u2019a pas le droit d\u2019utiliser ce modèle. Vérifie ta clé ou choisis l\u2019autre modèle dans Réglages.');
-  if (res.status === 429 || type === 'rate_limit_error') throw new AIError('busy', 'Trop de demandes d\u2019un coup. Attends une minute puis réessaie.', true);
-  if (res.status === 529 || res.status === 503 || type === 'overloaded_error') throw new AIError('busy', 'Claude est surchargé en ce moment. Réessaie dans quelques instants.', true);
-  if (res.status === 404 || type === 'not_found_error') throw new AIError('model', `Modèle introuvable (${body.model}). Choisis l\u2019autre modèle dans Réglages.`);
-  if (res.status === 413) throw new AIError('size', 'Photo trop lourde. Réessaie avec une autre photo.');
-  if (res.status >= 500) throw new AIError('busy', 'Erreur temporaire chez Anthropic. Réessaie dans quelques instants.', true);
-  const err = new AIError('request', `Requête refusée (${res.status}) : ${msg || type || 'erreur inconnue'}`);
-  err.status = res.status; err.apiMsg = msg;
-  throw err;
-}
-
 /* Extrait le JSON d'une réponse texte (tolère ```json, texte autour, virgules finales) */
 function extractJSON(text) {
   let t = String(text || '').replace(/```(?:json)?/gi, '').trim();
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new AIError('parse', 'Claude n\u2019a pas renvoyé de résultat lisible. Réessaie (ou ajoute une précision).', true);
+  if (a < 0 || b <= a) throw new AIError('parse', 'L’assistant n\u2019a pas renvoyé de résultat lisible. Réessaie (ou ajoute une précision).', true);
   t = t.slice(a, b + 1);
   try { return JSON.parse(t); } catch { /* on tente une réparation */ }
   try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1').replace(/[“”]/g, '"')); }
-  catch { throw new AIError('parse', 'Réponse de Claude mal formée. Réessaie.', true); }
+  catch { throw new AIError('parse', 'Réponse IA mal formée. Réessaie.', true); }
 }
 const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 function normalizeAI(j) {
@@ -1334,35 +1295,6 @@ function normalizeAI(j) {
   }).filter(it => it.grammes || it.kcal);
   const conf = String(j?.confiance || '').toLowerCase();
   return { plat: String(j?.plat || '').slice(0, 60), items, confiance: ['faible', 'moyenne', 'haute'].includes(conf) ? conf : 'moyenne', remarque: String(j?.remarque || '').slice(0, 300) };
-}
-
-/**
- * Analyse une photo de repas avec Claude.
- * dataUrl : image JPEG (data URL) ; renvoie { plat, items:[{nom, grammes, kcal, p, g, l}], confiance, remarque }
- * ou null si aucune clé n'est enregistrée. Lève une AIError en cas de problème.
- */
-async function analyzePhoto(dataUrl, precision = '') {
-  const key = getApiKey();
-  if (!key) return null;
-  const b64 = String(dataUrl).split(',')[1] || '';
-  const model = aiModel().id;
-  let data;
-  try { data = await callClaude(buildAIRequest(b64, precision, model, true), key); }
-  catch (e) {
-    // si l'API refuse le réglage d'effort, on relance une fois sans
-    if (e.kind === 'request' && e.status === 400 && /effort|output_config/i.test(e.apiMsg || '')) data = await callClaude(buildAIRequest(b64, precision, model, false), key);
-    else if (e.kind === 'busy' && /surchargé/.test(e.message)) { await new Promise(r => setTimeout(r, 1500)); data = await callClaude(buildAIRequest(b64, precision, model, true), key); }
-    else throw e;
-  }
-  countAnalysis(data?.usage, model);
-  const text = (data?.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
-  if (!text && data?.stop_reason === 'refusal') throw new AIError('parse', 'Claude a refusé d\u2019analyser cette image.');
-  return normalizeAI(extractJSON(text));
-}
-
-async function testApiKey(key) {
-  const data = await callClaude({ model: aiModel().id, max_tokens: 16, messages: [{ role: 'user', content: 'Réponds juste OK.' }] }, key);
-  return !!data;
 }
 
 /* Redimensionne/compresse côté téléphone */
@@ -1383,51 +1315,17 @@ function resizeImage(file, max = 360, quality = 0.72) {
 
 async function onPhoto(file) {
   if (!file) return;
-  let thumb, big;
+  let thumb;
   try { thumb = await resizeImage(file); } catch { return toast('Image illisible'); }
   const precision = ($('#photoPrecision')?.value || '').trim();
-  if (!getApiKey()) return openPhotoJournal(thumb, true);
-  try { big = await resizeImage(file, 1024, 0.8); } catch { big = thumb; }
-  runAnalysis({ thumb, big, precision });
+  runAnalysis({ thumb, precision });
 }
 
-let aiRun = 0;
-async function runAnalysis(ctx) {
-  const run = ++aiRun;
-  openSheet(`
-    <h3>Analyse de ton repas…</h3>
-    <img class="photo-preview" src="${ctx.thumb}" alt="">
-    <div class="ai-loading"><span class="spinner" aria-hidden="true"></span><span>Claude regarde ton assiette (5 à 15 s)</span></div>
-    ${ctx.precision ? `<p class="hint">Précision : « ${esc(ctx.precision)} »</p>` : ''}
-    <button class="btn ghost block" id="aiCancel">Annuler</button>`, () => { if (aiRun === run) aiRun++; });
-  $('#aiCancel').onclick = () => { aiRun++; closeSheet(); };
-  try {
-    const res = await analyzePhoto(ctx.big, ctx.precision);
-    if (run !== aiRun) return; // annulé entre-temps
-    if (!res) return openPhotoJournal(ctx.thumb, true);
-    openAIResult(ctx, res);
-  } catch (e) {
-    if (run !== aiRun) return;
-    console.warn('analyse', e);
-    openAIError(ctx, e instanceof AIError ? e : new AIError('other', 'Erreur inattendue : ' + (e.message || e), true));
-  }
-}
-
-function openAIError(ctx, e) {
-  const toSettings = e.kind === 'auth' || e.kind === 'model' || e.kind === 'nokey';
-  const toConsole = e.kind === 'credit' || e.kind === 'auth';
-  openSheet(`
-    <h3>Analyse impossible</h3>
-    <img class="photo-preview small" src="${ctx.thumb}" alt="">
-    <div class="ai-error" role="alert">${esc(e.message)}</div>
-    ${toConsole ? '<p class="hint"><a href="https://console.anthropic.com/" target="_blank" rel="noopener">Ouvrir console.anthropic.com ↗</a></p>' : ''}
-    ${e.retry ? '<button class="btn block" id="aiRetry">↻ Réessayer</button>' : ''}
-    ${toSettings ? '<button class="btn ghost block mt8" id="aiGoSettings">⚙ Ouvrir Réglages → Analyse photo</button>' : ''}
-    <button class="btn ghost block mt8" id="aiManual">Enregistrer sans analyse</button>
-    <button class="btn ghost block mt8" data-close>Annuler</button>`);
-  if (e.retry) $('#aiRetry').onclick = () => runAnalysis(ctx);
-  if (toSettings) $('#aiGoSettings').onclick = () => { closeSheet(); goAISettings(); };
-  $('#aiManual').onclick = () => openPhotoJournal(ctx.thumb, false);
+function runAnalysis(ctx) {
+  askAssistant(aiPrompt(ctx.precision), 1, 'aliments', (response, model) => {
+    ctx.model = model;
+    openAIResult(ctx, normalizeAI(response));
+  }, () => openPhotoJournal(ctx.thumb));
 }
 function goAISettings() { show('settings'); setTimeout(() => $('#aiCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }
 
@@ -1505,7 +1403,7 @@ function openAIResult(ctx, res) {
     const t = sumRows(kept);
     const items = kept.map(r => { const m = macrosOf(r); return { nom: r.nom.trim() || 'Aliment', grammes: r0(r.grammes), kcal: r0(m.kcal), p: r1(m.p), g: r1(m.g), l: r1(m.l) }; });
     const en = addEntry({ name: $('#aiName').value.trim() || 'Repas (photo)', ...t }, `📷 IA · ${r0(kept.reduce((a, r) => a + (+r.grammes || 0), 0))} g`, ctx.thumb);
-    en.items = items; en.ai = { model: aiModel().id, confiance: res.confiance }; save();
+    en.items = items; en.ai = { model: ctx.model, confiance: res.confiance }; save();
     closeSheet();
   };
   render();
@@ -1514,12 +1412,10 @@ function perGram(it, grams) { const g = grams || 100; return { kcal: (it.kcal ||
 function macrosOf(r) { const q = +r.grammes || 0; return { kcal: r.per.kcal * q, p: r.per.p * q, g: r.per.g * q, l: r.per.l * q }; }
 function sumRows(rows) { return rows.reduce((a, r) => { const m = macrosOf(r); return { kcal: a.kcal + m.kcal, p: a.p + m.p, g: a.g + m.g, l: a.l + m.l }; }, { kcal: 0, p: 0, g: 0, l: 0 }); }
 
-/* Photo « journal » sans analyse (pas de clé, ou en secours) */
-function openPhotoJournal(thumb, noKey) {
+function openPhotoJournal(thumb) {
   openSheet(`
     <h3>Photo du repas</h3>
     <img class="photo-preview" src="${thumb}" alt="">
-    ${noKey ? `<p class="hint">💡 Pour l'analyse automatique des macros, ajoute ta clé Claude dans <a href="#settings" id="phGoAI">Réglages → Analyse photo (IA)</a>. En attendant, choisis un repas rapide ou entre les macros.</p>` : '<p class="hint">Choisis un repas rapide ou entre les macros.</p>'}
     <label>Repas rapide<select id="phPreset"><option value="">— aucun —</option>${S.presets.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
     <div class="grid2" style="margin-top:10px">
       <label class="span2">Nom<input id="phName" placeholder="ex. Assiette du midi"></label>
@@ -1529,7 +1425,6 @@ function openPhotoJournal(thumb, noKey) {
       <label>Lipides (g)<input type="number" id="phL" inputmode="decimal"></label>
     </div>
     <button class="btn block" id="phSave">Ajouter au journal</button>`);
-  if (noKey) $('#phGoAI').onclick = e => { e.preventDefault(); closeSheet(); goAISettings(); };
   $('#phPreset').onchange = e => { const p = S.presets.find(x => x.id === e.target.value); if (p) fillPhoto(scaled(p, portion)); };
   $('#phSave').onclick = () => {
     const p = +$('#phP').value || 0, g = +$('#phG').value || 0, l = +$('#phL').value || 0;
@@ -1548,48 +1443,17 @@ function openEntryPhoto(en) {
     <button class="btn ghost block" data-close>Fermer</button>`);
 }
 
-/* Réglages : carte « Analyse photo (IA) » */
 function renderAISettings() {
-  const k = getApiKey(), u = aiUsage();
-  $('#aiKeyStatus').innerHTML = k ? `✓ Clé enregistrée : <code>${esc(maskKey(k))}</code>` : 'Aucune clé enregistrée : les photos sont gardées sans analyse.';
-  $('#aiKeyStatus').className = 'ai-status ' + (k ? 'ok' : '');
-  $('#aiKeyInput').placeholder = k ? 'Nouvelle clé (remplace)' : 'sk-ant-…';
-  $('#aiTestKey').disabled = !k; $('#aiDelKey').disabled = !k;
-  $('#photoNoKey').hidden = !!k;
-  $('#aiModel').innerHTML = AI_MODELS.map(m => `<option value="${m.id}" ${m.id === aiModel().id ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
-  $('#aiCost').textContent = `${aiModel().cost} (tarif Anthropic : ${String(aiModel().price[0]).replace('.', ',')} $ / ${String(aiModel().price[1]).replace('.', ',')} $ par million de tokens en entrée / sortie).`;
-  const mois = parseKey(u.month + '-01').toLocaleDateString('fr-FR', { month: 'long' });
-  $('#aiCount').innerHTML = `<b>${u.n}</b> analyse${u.n > 1 ? 's' : ''} en ${mois}${u.usd ? ` · ≈ ${u.usd < 0.01 ? '< 0,01' : u.usd.toFixed(2).replace('.', ',')} $` : ''}`;
+  $('#aiModel').value = assistant().id;
+  $('#photoGoAI').textContent = assistant().label + ' · changer';
 }
 function bindAISettings() {
-  $('#aiKeyToggle').onclick = () => {
-    const i = $('#aiKeyInput'), showIt = i.type === 'password';
-    i.type = showIt ? 'text' : 'password'; $('#aiKeyToggle').textContent = showIt ? '🙈' : '👁';
-    $('#aiKeyToggle').setAttribute('aria-label', showIt ? 'Masquer la clé' : 'Afficher la clé');
+  $('#aiModel').onchange = event => {
+    (S.ai ||= {}).model = event.target.value;
+    save();
+    renderAISettings();
   };
-  $('#aiKeyForm').onsubmit = e => {
-    e.preventDefault();
-    const v = $('#aiKeyInput').value.replace(/\s+/g, '');
-    if (!v) return toast('Colle ta clé d\u2019abord');
-    if (!v.startsWith('sk-ant-') && !confirm('Cette clé ne commence pas par « sk-ant- ». L\u2019enregistrer quand même ?')) return;
-    setApiKey(v); $('#aiKeyInput').value = ''; $('#aiKeyInput').type = 'password'; $('#aiKeyToggle').textContent = '👁';
-    renderAISettings(); toast('Clé enregistrée sur ce téléphone');
-  };
-  $('#aiTestKey').onclick = async () => {
-    const k = getApiKey(); if (!k) return;
-    const b = $('#aiTestKey'); b.disabled = true; b.textContent = 'Test…';
-    $('#aiTestResult').hidden = true;
-    try { await testApiKey(k); toast('✓ Clé valide, l\u2019analyse est prête'); $('#aiKeyStatus').innerHTML += ' · <b>testée ✓</b>'; }
-    catch (e) { alertBox(e.message || String(e)); }
-    finally { b.disabled = false; b.textContent = 'Tester la clé'; }
-  };
-  $('#aiDelKey').onclick = () => {
-    if (!confirm('Supprimer la clé Claude de ce téléphone ?')) return;
-    setApiKey(''); renderAISettings(); toast('Clé supprimée');
-  };
-  $('#aiModel').onchange = e => { (S.ai ||= {}).model = e.target.value; save(); renderAISettings(); };
 }
-function alertBox(msg) { const el = $('#aiTestResult'); el.textContent = msg; el.hidden = false; setTimeout(() => (el.hidden = true), 12000); }
 
 /* ---------- Saisie manuelle & repas perso ---------- */
 function openManual() {
@@ -1635,10 +1499,6 @@ function openPresetEditor(id) {
   };
 }
 
-/* ---------- 🧊 Frigo → recettes (Claude) ----------
- * Étape 1 : photos (1 à 3) + « j'ai aussi » → liste d'ingrédients modifiable.
- * Étape 2 : 2-3 recettes prise de masse avec UNIQUEMENT ces ingrédients + les basiques.
- * Même clé, même modèle, même appel (callClaude), même parsing (extractJSON) que l'analyse photo. */
 const FRIGO_KEY = 'coachKillian.frigo'; // session en cours (sans les photos), hors export
 const FRIGO_MAX_PHOTOS = 3;
 const MEAL_TYPES = {
@@ -1652,7 +1512,7 @@ const FRIGO_DISLIKES = [
   'la patate douce seulement si elle est cachée dans une sauce ou un curry (mixée ou écrasée), jamais en morceaux visibles'
 ];
 const FRIGO_BASICS = 'sel, poivre, huile (olive ou tournesol), épices courantes (paprika, curry, cumin, herbes de Provence, ail en poudre, piment), eau';
-let FR = frigoLoad(), frPhotos = [], frRun = 0;
+let FR = frigoLoad(), frPhotos = [];
 function frigoLoad() {
   try { const d = JSON.parse(localStorage.getItem(FRIGO_KEY) || 'null'); if (d && typeof d === 'object') return { type: MEAL_TYPES[d.type] ? d.type : 'repas', extra: String(d.extra || ''), ings: Array.isArray(d.ings) ? d.ings : null, remark: String(d.remark || ''), res: d.res || null, saved: d.saved || {} }; } catch { }
   return { type: 'repas', extra: '', ings: null, remark: '', res: null, saved: {} };
@@ -1674,7 +1534,7 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour ni bloc de code
 }
 function frigoRecipePrompt(ings, type, rest) {
   const M = MEAL_TYPES[type] || MEAL_TYPES.repas, G = S.goals;
-  return `Tu es un coach nutrition français spécialisé en prise de masse. L'utilisateur, Killian, est un ectomorphe de ${S.profile.startW} kg qui vise ${S.profile.goalW} kg (objectif : ${G.kcal} kcal et ${G.p} g de protéines par jour). Il cuisine simplement.
+  return `Tu es un coach nutrition français spécialisé en prise de masse. L’utilisateur part de ${S.profile.startW} kg qui vise ${S.profile.goalW} kg (objectif : ${G.kcal} kcal et ${G.p} g de protéines par jour). Il cuisine simplement.
 
 Ingrédients disponibles chez lui (quantités approximatives) :
 ${ings.map(i => `- ${i.nom}${i.qte ? ' : ' + i.qte : ''}`).join('\n')}
@@ -1699,25 +1559,6 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour ni bloc de code
 {"recettes":[{"nom":"","emoji":"🍳","temps":"20 min","ingredients":[{"nom":"","grammes":0,"texte":""}],"etapes":[""],"kcal":0,"proteines":0,"glucides":0,"lipides":0,"manquants":[{"nom":"","quantite":""}],"conseil":""}],"alerte_proteines":"","ajout_conseille":""}
 Les nombres sont des nombres JSON (pas de texte, pas d'unité). "grammes" = poids pour 1 portion ; mets 0 si ça ne se pèse pas (épices, sel) et indique alors la quantité dans "texte" (ex. « 1 pincée »). "texte" peut aussi préciser (ex. « 3 œufs »). "conseil" : une phrase courte (conservation, variante) ou "".`;
 }
-/* Appel générique : mêmes en-têtes, même gestion d'erreurs et de relance que l'analyse photo */
-async function aiAskJSON(content, maxTokens = 3000) {
-  const key = getApiKey();
-  if (!key) throw new AIError('nokey', 'Ajoute d\u2019abord ta clé Claude dans Réglages → Analyse photo (IA).');
-  const model = aiModel().id;
-  const body = effort => { const b = { model, max_tokens: maxTokens, messages: [{ role: 'user', content }] }; if (effort) b.output_config = { effort: 'low' }; return b; };
-  let data;
-  try { data = await callClaude(body(true), key); }
-  catch (e) {
-    if (e.kind === 'request' && e.status === 400 && /effort|output_config/i.test(e.apiMsg || '')) data = await callClaude(body(false), key);
-    else if (e.kind === 'busy' && /surchargé/.test(e.message)) { await new Promise(r => setTimeout(r, 1500)); data = await callClaude(body(true), key); }
-    else throw e;
-  }
-  countAnalysis(data?.usage, model);
-  const text = (data?.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
-  if (!text && data?.stop_reason === 'refusal') throw new AIError('parse', 'Claude a refusé de répondre à cette demande.');
-  if (data?.stop_reason === 'max_tokens' && !/\}\s*$/.test(text.replace(/```\s*$/, '').trim())) throw new AIError('parse', 'Réponse de Claude coupée (trop longue). Réessaie.', true);
-  return extractJSON(text);
-}
 function normalizeIngredients(j) {
   const seen = new Set();
   const ings = (Array.isArray(j?.ingredients) ? j.ingredients : []).map(i => ({ nom: String(i?.nom || i?.name || '').trim().slice(0, 60), qte: String(i?.quantite ?? i?.qte ?? i?.quantity ?? '').trim().slice(0, 40) }))
@@ -1736,19 +1577,17 @@ function normalizeRecipes(j) {
     x.kcal = r0(x.kcal); x.p = r1(x.p); x.g = r1(x.g); x.l = r1(x.l);
     return x;
   }).filter(r => r.ing.length && r.etapes.length);
-  if (!recs.length) throw new AIError('parse', 'Claude n\u2019a pas proposé de recette exploitable. Réessaie ou ajoute des ingrédients.', true);
+  if (!recs.length) throw new AIError('parse', 'L’assistant n\u2019a pas proposé de recette exploitable. Réessaie ou ajoute des ingrédients.', true);
   return { recs, alerte: String(j?.alerte_proteines || '').slice(0, 300), ajout: String(j?.ajout_conseille || '').slice(0, 120) };
 }
 
 function renderFrigo() {
-  const key = !!getApiKey();
-  $('#frNoKey').hidden = key;
   $('#frPhotos').innerHTML = frPhotos.map((p, i) => `<div class="fr-ph"><img src="${p.thumb}" alt="Photo ${i + 1}"><button class="fr-del" data-frdel="${i}" aria-label="Retirer la photo">✕</button></div>`).join('');
   $('#frAddPhoto').textContent = frPhotos.length ? `📷 Ajouter une photo (${frPhotos.length}/${FRIGO_MAX_PHOTOS})` : '📷 Prendre / choisir des photos (1 à 3)';
   $('#frAddPhoto').classList.toggle('disabled', frPhotos.length >= FRIGO_MAX_PHOTOS);
   if ($('#frExtra').value !== FR.extra && document.activeElement !== $('#frExtra')) $('#frExtra').value = FR.extra;
   $$('#frType [data-ft]').forEach(b => b.classList.toggle('active', b.dataset.ft === FR.type));
-  $('#frDetect').disabled = !key || (!frPhotos.length && !FR.extra.trim());
+  $('#frDetect').disabled = (!frPhotos.length && !FR.extra.trim());
   // étape 1
   $('#frIngCard').hidden = !FR.ings;
   if (FR.ings) {
@@ -1758,7 +1597,7 @@ function renderFrigo() {
       <input class="fr-nom" data-f="nom" value="${esc(i.nom)}" aria-label="Ingrédient">
       <input class="fr-qte" data-f="qte" value="${esc(i.qte)}" placeholder="qté" aria-label="Quantité">
       <button class="del" data-frrm="${k}" aria-label="Retirer ${esc(i.nom)}">✕</button></li>`).join('') : '<li class="empty">Aucun ingrédient : ajoutes-en ci-dessous.</li>';
-    $('#frRecipes').disabled = !key || !FR.ings.length;
+    $('#frRecipes').disabled = !FR.ings.length;
     $('#frRecipes').textContent = `② Proposer des recettes · ${MEAL_TYPES[FR.type].label.toLowerCase()}`;
   }
   renderFrigoResults();
@@ -1788,49 +1627,31 @@ function renderFrigoResults() {
     }).join('') + `<button class="btn ghost block" id="frAgain">↻ Autres idées</button>`;
 }
 function frStatus(html) { $('#frStatus').innerHTML = html; }
-function frLoading(msg, run) {
-  frStatus(`<div class="card"><div class="ai-loading"><span class="spinner" aria-hidden="true"></span><span>${esc(msg)}</span></div>
-    <button class="btn ghost block" id="frCancel">Annuler</button></div>`);
-  $('#frCancel').onclick = () => { if (frRun === run) frRun++; frStatus(''); setFrBusy(false); };
+function frigoDetect() {
+  askAssistant(frigoDetectPrompt(FR.extra.trim(), frPhotos.length), frPhotos.length, 'ingredients', response => {
+    const result = normalizeIngredients(response);
+    FR.ings = result.ings;
+    FR.remark = result.remark;
+    FR.res = null;
+    closeSheet();
+    frigoSave();
+    renderFrigo();
+    $('#frIngCard').scrollIntoView({ block: 'start' });
+  });
 }
-function setFrBusy(b) { ['#frDetect', '#frRecipes'].forEach(s => { const el = $(s); if (el) el.dataset.busy = b ? '1' : ''; }); if (!b) renderFrigo(); else { $('#frDetect').disabled = true; if ($('#frRecipes')) $('#frRecipes').disabled = true; } }
-function frError(e, retry) {
-  const err = e instanceof AIError ? e : new AIError('other', 'Erreur inattendue : ' + (e?.message || e), true);
-  const toSettings = ['auth', 'model', 'nokey'].includes(err.kind), toConsole = ['credit', 'auth'].includes(err.kind);
-  frStatus(`<div class="card"><div class="ai-error" role="alert" style="margin-top:0">${esc(err.message)}</div>
-    ${toConsole ? '<p class="hint"><a href="https://console.anthropic.com/" target="_blank" rel="noopener">Ouvrir console.anthropic.com ↗</a></p>' : ''}
-    ${err.retry ? '<button class="btn block" id="frRetry">↻ Réessayer</button>' : ''}
-    ${toSettings ? '<button class="btn ghost block mt8" id="frGoSettings">⚙ Ouvrir Réglages → Analyse photo</button>' : ''}</div>`);
-  if (err.retry) $('#frRetry').onclick = retry;
-  if (toSettings) $('#frGoSettings').onclick = goAISettings;
-}
-async function frigoDetect() {
-  if (!getApiKey()) return renderFrigo();
-  const run = ++frRun; setFrBusy(true);
-  frLoading(`Claude regarde ${frPhotos.length > 1 ? 'tes photos' : frPhotos.length ? 'ta photo' : 'ta liste'} (5 à 20 s)…`, run);
-  try {
-    const content = frPhotos.map(p => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.big.split(',')[1] || '' } }));
-    content.push({ type: 'text', text: frigoDetectPrompt(FR.extra.trim(), frPhotos.length) });
-    const res = normalizeIngredients(await aiAskJSON(content, 2000));
-    if (run !== frRun) return;
-    FR.ings = res.ings; FR.remark = res.remark || (res.ings.length ? '' : 'Rien de reconnu : ajoute tes ingrédients à la main ou reprends une photo plus nette.');
-    FR.res = null; frigoSave(); frStatus(''); setFrBusy(false);
-    $('#frIngCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) { if (run !== frRun) return; console.warn('frigo', e); setFrBusy(false); frError(e, frigoDetect); }
-}
-async function frigoRecipes() {
+function frigoRecipes() {
   frigoReadIngs();
-  const ings = (FR.ings || []).filter(i => i.nom.trim());
-  if (!ings.length) return toast('Ajoute au moins un ingrédient');
-  const run = ++frRun; setFrBusy(true);
-  frLoading('Claude prépare 2-3 recettes avec ce que tu as (10 à 30 s)…', run);
-  try {
-    const type = FR.type, rest = remainingToday();
-    const res = normalizeRecipes(await aiAskJSON([{ type: 'text', text: frigoRecipePrompt(ings, type, rest) }], 4000));
-    if (run !== frRun) return;
-    FR.res = { ...res, type, at: Date.now() }; FR.saved = {}; frigoSave(); frStatus(''); setFrBusy(false);
-    $('#frResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) { if (run !== frRun) return; console.warn('frigo', e); setFrBusy(false); frError(e, frigoRecipes); }
+  const ingredients = (FR.ings || []).filter(item => item.nom.trim());
+  if (!ingredients.length) return toast('Ajoute au moins un ingrédient');
+  const type = FR.type;
+  askAssistant(frigoRecipePrompt(ingredients, type, remainingToday()), 0, 'recettes', response => {
+    FR.res = { ...normalizeRecipes(response), type, at: Date.now() };
+    FR.saved = {};
+    closeSheet();
+    frigoSave();
+    renderFrigo();
+    $('#frResults').scrollIntoView({ block: 'start' });
+  });
 }
 function frigoReadIngs() {
   if (!FR.ings) return;
@@ -1841,7 +1662,7 @@ async function frigoAddPhotos(files) {
   const list = [...files].slice(0, FRIGO_MAX_PHOTOS - frPhotos.length);
   if (files.length > list.length) toast(`${FRIGO_MAX_PHOTOS} photos maximum`);
   for (const f of list) {
-    try { const thumb = await resizeImage(f); let big; try { big = await resizeImage(f, 1024, 0.8); } catch { big = thumb; } frPhotos.push({ thumb, big }); }
+    try { frPhotos.push({ thumb: await resizeImage(f) }); }
     catch { toast('Image illisible'); }
   }
   renderFrigo();
@@ -1855,7 +1676,7 @@ function bindFrigo() {
   $('#frInput').onchange = e => { if (e.target.files.length) frigoAddPhotos(e.target.files); e.target.value = ''; };
   $('#frAddPhoto').addEventListener('click', e => { if (frPhotos.length >= FRIGO_MAX_PHOTOS) { e.preventDefault(); toast(`${FRIGO_MAX_PHOTOS} photos maximum : retires-en une`); } });
   $('#frPhotos').addEventListener('click', e => { const b = e.target.closest('[data-frdel]'); if (b) { frPhotos.splice(+b.dataset.frdel, 1); renderFrigo(); } });
-  $('#frExtra').addEventListener('input', e => { FR.extra = e.target.value; frigoSave(); $('#frDetect').disabled = !getApiKey() || (!frPhotos.length && !FR.extra.trim()); });
+  $('#frExtra').addEventListener('input', e => { FR.extra = e.target.value; frigoSave(); $('#frDetect').disabled = (!frPhotos.length && !FR.extra.trim()); });
   $('#frType').addEventListener('click', e => { const b = e.target.closest('[data-ft]'); if (b) { FR.type = b.dataset.ft; frigoSave(); renderFrigo(); } });
   $('#frGoKey').onclick = goAISettings;
   $('#frDetect').onclick = frigoDetect;
@@ -1868,7 +1689,7 @@ function bindFrigo() {
     (FR.ings ||= []).push({ nom, qte: $('#frIngQty').value.trim() }); $('#frIngName').value = ''; $('#frIngQty').value = '';
     frigoSave(); renderFrigo(); $('#frIngName').focus();
   };
-  $('#frReset').onclick = () => { if (!confirm('Tout recommencer (photos, ingrédients et recettes) ?')) return; frRun++; frPhotos = []; FR = { type: FR.type, extra: '', ings: null, remark: '', res: null, saved: {} }; frigoSave(); frStatus(''); renderFrigo(); window.scrollTo(0, 0); };
+  $('#frReset').onclick = () => { if (!confirm('Tout recommencer (photos, ingrédients et recettes) ?')) return; frPhotos = []; FR = { type: FR.type, extra: '', ings: null, remark: '', res: null, saved: {} }; frigoSave(); frStatus(''); renderFrigo(); window.scrollTo(0, 0); };
   $('#frResults').addEventListener('click', e => {
     if (e.target.closest('#frAgain')) return frigoRecipes();
     const R = FR.res; if (!R) return;
@@ -2416,16 +2237,16 @@ function futCardHtml(card, who, opts = {}) {
   const photo = opts.photo || '';
   const cls = 'fut-wrap' + (size !== 'full' ? ' fut-' + size : '') + (opts.reveal ? ' reveal' : '');
   const player = photo
-    ? `<img src="${photo}" alt="">`
+    ? `<img src="${esc(photo)}" alt="">`
     : athleteSilhouette();
-  const row = k => `<div class="row" data-attr="${k}"><b>${card.attrs?.[k] ?? '—'}</b><span>${attrShort(k)}</span></div>`;
+  const row = k => `<div class="row" data-attr="${k}"><b>${esc(card.attrs?.[k] ?? '—')}</b><span>${attrShort(k)}</span></div>`;
   return `<div class="${cls}" data-tier="${tier}"${opts.id ? ` id="${esc(opts.id)}"` : ''}>
-    <article class="fut-card" data-tier="${tier}" aria-label="Carte ${esc(who)}, ${card.overall}, ${esc(card.rank || '')}">
+    <article class="fut-card" data-tier="${tier}" aria-label="Carte ${esc(who)}, ${esc(card.overall)}, ${esc(card.rank || '')}">
       <div class="fut-sheen" aria-hidden="true"></div>
       <div class="fut-face">
         <div class="fut-top">
           <div class="fut-rating">
-            <b class="fut-ovr">${card.overall}</b>
+            <b class="fut-ovr">${esc(card.overall)}</b>
             <span class="fut-pos">${esc(pos)}</span>
             <span class="fut-flag" aria-hidden="true">🇫🇷</span>
             <span class="fut-rank">${esc((card.rank || '').toUpperCase())}</span>
@@ -2441,6 +2262,12 @@ function futCardHtml(card, who, opts = {}) {
       </div>
     </article>
   </div>`;
+}
+function safeSharedCard(card) {
+  const attrs = card?.attrs || card;
+  if (!attrs || !Number.isInteger(card?.overall) || card.overall < 40 || card.overall > 99) return null;
+  if (!ATTRS.every(k => Number.isInteger(attrs[k]) && attrs[k] >= 40 && attrs[k] <= 99)) return null;
+  return { ...card, attrs: Object.fromEntries(ATTRS.map(k => [k, attrs[k]])), rank: String(card.rank ?? '').slice(0, 24) };
 }
 function maybeCardReveal(card) {
   let prev = 0;
@@ -2741,11 +2568,11 @@ function renderFriends() {
       <button class="btn small" data-faccept="${p.user_id}">Accepter</button><button class="btn ghost small" data-freject="${p.user_id}">Refuser</button></div>`).join('')}</div>` : ''}
     ${pout.length ? `<h3>Demandes envoyées</h3><p class="hint">${pout.length} en attente.</p>` : ''}
     <h3>Tes amis</h3>
-    ${list.length ? `<div id="friendFeed">${list.map(f => `<div class="friend-row">
-      ${f.card ? futCardHtml(f.card, f.pseudo, { size: 'mini' }) : ''}
+    ${list.length ? `<div id="friendFeed">${list.map(f => { const card = safeSharedCard(f.card); return `<div class="friend-row">
+      ${card ? futCardHtml(card, f.pseudo, { size: 'mini' }) : ''}
       <div class="e-main"><div class="e-name">${esc(f.pseudo)}</div>
-        <div class="e-sub">${f.card ? `Note ${f.card.overall} · ${esc(f.card.rank || '')}` : 'Carte en attente'}${f.last_session ? ` · ${esc(f.last_session.name)} ${f.last_session.date}` : ''}</div></div>
-      <button class="btn small" data-compare="${f.user_id}">Comparer</button></div>`).join('')}</div>` : '<p class="hint">Pas encore d\u2019ami. Envoie ton code ou saisis le sien.</p>'}
+        <div class="e-sub">${card ? `Note ${card.overall} · ${esc(card.rank || '')}` : 'Carte en attente'}${f.last_session ? ` · ${esc(f.last_session.name)} ${esc(f.last_session.date)}` : ''}</div></div>
+      <button class="btn small" data-compare="${esc(f.user_id)}" ${card ? '' : 'disabled'}>Comparer</button></div>`; }).join('')}</div>` : '<p class="hint">Pas encore d\u2019ami. Envoie ton code ou saisis le sien.</p>'}
     <button class="btn ghost small" id="refreshFriends">Actualiser</button>`;
 }
 async function addFriendByCode(code) {
@@ -2772,9 +2599,9 @@ async function respondFriend(id, accept) {
 }
 function openCompare(fid) {
   const f = (friendsCache.list || []).find(x => x.user_id === fid);
-  if (!f || !f.card) return toast('Carte de l\u2019ami indisponible');
-  const me = computeCard(), them = f.card.attrs ? f.card : { attrs: f.card, overall: f.card.overall };
-  if (!them.attrs) return toast('Carte incomplète');
+  const them = safeSharedCard(f?.card);
+  if (!them) return toast('Carte de l\u2019ami indisponible');
+  const me = computeCard();
   const cmp = compareComment(me, them, f.pseudo);
   const bar = k => {
     const a = me.attrs[k], b = them.attrs[k], sum = a + b || 1;
@@ -3212,6 +3039,15 @@ async function idbTx(store, mode, fn) {
 const idbAll = store => idbTx(store, 'readonly', st => st.getAll()).then(r => r || []);
 const idbPut = (store, v) => idbTx(store, 'readwrite', st => st.put(v));
 const idbDel = (store, k) => idbTx(store, 'readwrite', st => st.delete(k));
+async function clearPrivateStorage() {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(['photos', 'snaps'], 'readwrite');
+    tx.objectStore('photos').clear();
+    tx.objectStore('snaps').clear();
+    tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  });
+}
 
 /* ---------- 📸 Photos physique ---------- */
 const POSES = { face: 'Face', profil: 'Profil', dos: 'Dos' };
@@ -3242,14 +3078,14 @@ async function renderPhysique() {
   const b = $('#phyB')?.value && dates.includes($('#phyB').value) ? $('#phyB').value : asc[asc.length - 1];
   const opt = sel => asc.map(d => `<option value="${d}" ${d === sel ? 'selected' : ''}>${esc(shortDate(d))}</option>`).join('');
   const pa = phCache.find(p => p.date === a && p.pose === phCmpPose), pb = phCache.find(p => p.date === b && p.pose === phCmpPose);
-  const wa = weightAt(a), wb = weightAt(b), key = !!getApiKey();
+  const wa = weightAt(a), wb = weightAt(b);
   cmp.innerHTML = `<h3 class="phy-h">Avant / après</h3>
     <div class="row"><select id="phyA" aria-label="Avant">${opt(a)}</select><select id="phyB" aria-label="Après">${opt(b)}</select></div>
     <div class="chips" id="phyCmpPose">${Object.entries(POSES).map(([k, l]) => `<button class="chip ${k === phCmpPose ? 'active' : ''}" data-cpose="${k}">${l}</button>`).join('')}</div>
     <div class="phy-cmp">${[[a, pa, wa], [b, pb, wb]].map(([d, p, w], i) => `<figure>${p ? `<img src="${p.img}" alt="${i ? 'Après' : 'Avant'}">` : `<div class="phy-none">Pas de photo « ${POSES[phCmpPose]} »</div>`}<figcaption><b>${i ? 'Après' : 'Avant'}</b> · ${esc(shortDate(d))}${w ? ' · ' + nb(w.kg) + ' kg' : ''}</figcaption></figure>`).join('')}</div>
     ${wa && wb ? `<p class="hint center">${(wb.kg - wa.kg) >= 0 ? '+' : ''}${nb(r1(wb.kg - wa.kg))} kg entre les deux dates</p>` : ''}
-    <button class="btn block" id="phyAnalyze" ${pa && pb && a !== b ? '' : 'disabled'}>🤖 Analyser avec Claude</button>
-    <p class="hint" style="margin:6px 0 0">${key ? 'Envoie seulement ces 2 photos (réduites), leurs dates, ton poids et ton objectif à Claude. Coût ≈ 1 analyse photo.' : 'Ajoute ta clé Claude dans Réglages → Analyse photo (IA) pour l\u2019analyse.'}</p>`;
+    <button class="btn block" id="phyAnalyze" ${pa && pb && a !== b ? '' : 'disabled'}>Comparer avec ${assistant().label}</button>
+    <p class="hint">Tu choisis les photos à joindre dans la conversation.</p>`;
 }
 async function addPhysiquePhotos(files) {
   const date = $('#phyDate').value || todayKey();
@@ -3276,16 +3112,9 @@ function openPhysique(id) {
     <button class="btn ghost block mt8" data-close>Fermer</button>`);
   $('#phyDel').onclick = async () => { if (!confirm('Supprimer cette photo du téléphone ?')) return; await idbDel('photos', id); closeSheet(); renderPhysique(); toast('Photo supprimée'); };
 }
-function dataUrlResize(src, max = 1024, q = 0.8) {
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', q)); };
-    img.onerror = rej; img.src = src;
-  });
-}
 function physiquePrompt(pose, a, b) {
   const G = S.goals;
-  return `Tu es un coach de musculation français, bienveillant et factuel. Voici deux photos « ${POSES[pose].toLowerCase()} » de Killian, un jeune homme ectomorphe en prise de masse.
+  return `Tu es un coach de musculation français, bienveillant et factuel. Voici deux photos « ${POSES[pose].toLowerCase()} » d’une personne en prise de masse.
 - Photo 1 (avant) : ${shortDate(a.date)}${a.kg ? `, ${nb(a.kg)} kg` : ''}.
 - Photo 2 (après) : ${shortDate(b.date)}${b.kg ? `, ${nb(b.kg)} kg` : ''}.
 Objectif : passer de ${S.profile.startW} kg à ${S.profile.goalW} kg ; programme full body A/B 3 fois par semaine ; ${G.kcal} kcal et ${G.p} g de protéines par jour.
@@ -3313,15 +3142,9 @@ async function analyzePhysique() {
   const a = $('#phyA').value, b = $('#phyB').value;
   const pa = phCache.find(p => p.date === a && p.pose === phCmpPose), pb = phCache.find(p => p.date === b && p.pose === phCmpPose);
   if (!pa || !pb) return;
-  if (!getApiKey()) { toast('Ajoute d\u2019abord ta clé Claude dans Réglages'); return goAISettings(); }
-  const wa = weightAt(a), wb = weightAt(b);
-  openSheet(`<h3>🤖 Analyse avant / après</h3><div class="ai-loading"><div class="spinner"></div>Claude compare tes 2 photos…</div>`);
-  try {
-    const [ia, ib] = await Promise.all([dataUrlResize(pa.img), dataUrlResize(pb.img)]);
-    const img = d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } });
-    const content = [{ type: 'text', text: `Photo 1 (avant) – ${shortDate(a)}` }, img(ia), { type: 'text', text: `Photo 2 (après) – ${shortDate(b)}` }, img(ib),
-      { type: 'text', text: physiquePrompt(phCmpPose, { date: a, kg: wa?.kg }, { date: b, kg: wb?.kg }) }];
-    const R = normalizePhysique(await aiAskJSON(content, 2000));
+  const prompt = physiquePrompt(phCmpPose, { date: a, kg: weightAt(a)?.kg }, { date: b, kg: weightAt(b)?.kg });
+  askAssistant(prompt, 2, 'changements_visibles', response => {
+    const R = normalizePhysique(response);
     const list = (t, l) => (l.length ? `<h4>${t}</h4><ul class="phy-ul">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
     openSheet(`<h3>🤖 Analyse avant / après</h3>
       <p class="hint">${POSES[phCmpPose]} · ${esc(shortDate(a))} → ${esc(shortDate(b))} · photos <span class="conf conf-${R.comp === 'bonne' ? 'haute' : R.comp}">comparabilité ${R.comp}</span></p>
@@ -3332,13 +3155,7 @@ async function analyzePhysique() {
       ${R.msg ? `<p class="r-note">✨ ${esc(R.msg)}</p>` : ''}
       <p class="phy-disc">⚠️ Estimation visuelle par IA, pas une mesure : la lumière, la pose et l\u2019heure changent beaucoup le rendu. Volontairement, aucun pourcentage de masse grasse n\u2019est donné. Tes photos ne sont pas gardées par l\u2019appli ailleurs que sur ton téléphone.</p>
       <button class="btn ghost block" data-close>Fermer</button>`);
-  } catch (e) {
-    openSheet(`<h3>🤖 Analyse avant / après</h3><div class="ai-error">${esc(e.message || 'Erreur')}</div>
-      ${e.kind === 'nokey' || e.kind === 'auth' ? '<button class="btn block" id="phyGoKey">⚙ Réglages de la clé</button>' : e.retry ? '<button class="btn block" id="phyRetry">↻ Réessayer</button>' : ''}
-      <button class="btn ghost block mt8" data-close>Fermer</button>`);
-    $('#phyRetry')?.addEventListener('click', analyzePhysique);
-    $('#phyGoKey')?.addEventListener('click', () => { closeSheet(); goAISettings(); });
-  }
+  });
 }
 
 /* ---------- 💾 Sauvegarde automatique ----------
@@ -3444,7 +3261,7 @@ async function importPhysique(list) {
  * Une ligne par clé dans public.user_data (voir supabase/schema.sql) :
  *   profile, presets, prefs, draft, courses, frigo        → dernière écriture gagnante (updated_at)
  *   workouts, weights, favs, myRecipes, log:AAAA-MM-JJ    → fusion par élément (id) + suppressions (del)
- * Jamais synchronisés : la clé Claude, les photos physique, les instantanés, le minuteur.
+ * Jamais synchronisés : les photos physique, les instantanés, le minuteur.
  * La clé « publishable » ci-dessous est publique par nature : la sécurité vient des règles RLS. */
 const SB_URL = 'https://szqdjvlfpuwbcvebfgnw.supabase.co';
 const SB_KEY = 'sb_publishable_Ws_OkOmeTw10syZkW0chtA_Yj_EL-nx';
@@ -3473,7 +3290,7 @@ function localDocs() {
   const d = {
     profile: { goals: S.goals, profile: S.profile },
     presets: S.presets,
-    prefs: { model: S.ai?.model || '', shakerId: S.shakerId || 'shaker', kcalBump: S.kcalBump || '', lastBackup: S.lastBackup || 0 },
+    prefs: { model: assistant().id, shakerId: S.shakerId || 'shaker', kcalBump: S.kcalBump || '', lastBackup: S.lastBackup || 0 },
     draft: S.draft || null,
     courses: C,
     frigo: { type: FR.type, extra: FR.extra, ings: FR.ings, remark: FR.remark, res: FR.res, saved: FR.saved },
@@ -4098,11 +3915,18 @@ function bind() {
   };
   $('#exportBtn').onclick = exportData;
   $('#importInput').onchange = e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; };
-  $('#resetBtn').onclick = () => {
-    if (!confirm(`Effacer TOUTES les données (repas, séances, poids, liste de courses) de cet appareil ? Pense à exporter avant. Les photos physique et les instantanés automatiques sont gardés.${sbSession ? ' Tu seras déconnecté de la synchro ; les données du cloud ne sont pas effacées.' : ''}`)) return;
-    if (sbSession) { try { sbClient.auth.signOut({ scope: 'local' }); } catch { } sbSession = null; }
-    SY = syncFresh(); syncSave(); clearInterval(syncTimer);
-    localStorage.removeItem(STORE_KEY); localStorage.removeItem(SHOP_KEY); S = freshState(); save(); C = shopFresh(); shopSave(); renderAll(); show('today'); toast('Données effacées');
+  $('#resetBtn').onclick = async () => {
+    if (!confirm('Effacer définitivement toutes les données de cet appareil, y compris photos physique, instantanés, et session ? Cette action est irréversible. Fais une sauvegarde avant si nécessaire. Les données déjà synchronisées dans Supabase ne seront pas supprimées.')) return;
+    const btn = $('#resetBtn'); btn.disabled = true;
+    try {
+      await clearPrivateStorage();
+      clearTimeout(snapTimer); clearTimeout(syncDebounce); clearInterval(syncTimer);
+      if (sbClient) { try { await sbClient.auth.signOut({ scope: 'local' }); } catch (e) { console.warn('déconnexion', e); } }
+      for (const key of [STORE_KEY, SHOP_KEY, FRIGO_KEY, AI_KEY_STORE, SYNC_KEY, AUTH_KEY, 'coachKillian.cardOvr']) localStorage.removeItem(key);
+      location.reload();
+    } catch (e) {
+      console.warn('effacement', e); toast('Effacement impossible : réessaie.'); btn.disabled = false;
+    }
   };
 
   $('#sheetBackdrop').addEventListener('click', e => { if (e.target.id === 'sheetBackdrop') closeSheet(); });
@@ -4121,4 +3945,4 @@ else dailySnapshot();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW', e)));
 }
-window.CoachKillian = { get recipes() { return RECIPES; }, allRecipes, recipeById, analyzePhoto, buildAIRequest, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill, sessionStreak, nextPlanned, weekStatus, coachLine, computeCard, compareComment, cardDetailHtml, shareCard, futCardHtml, cardTier, cardPos, cardTierLabel, startSession, cancelSession, friendCode, publishCard, loadFriends, get friends() { return friendsCache; } }; // pour le débogage / les tests
+window.CoachKillian = { get recipes() { return RECIPES; }, allRecipes, recipeById, extractJSON, normalizeAI, get state() { return S; }, get courses() { return C; }, get frigo() { return FR; }, frigoDetectPrompt, frigoRecipePrompt, normalizeRecipes, parseSpokenDigits, eanValid, restFor, sessionSeconds, warmupSeconds, epley, exHistory, detectPRs, warmupPlan, weeklyReview, normalizePhysique, physiquePrompt, stripBF, dailySnapshot, idbAll, shareBackup, get persist() { return persistState; }, syncNow, syncDocs: localDocs, get sync() { return SY; }, get syncState() { return { busy: !!syncBusy, ui: syncUI.state, pending: nPending(), err: SY.err }; }, get session() { return sbSession; }, syncErrInfo, mergeRemote, syncMarkDirty, getBarcodeDetector, loadBarcodePolyfill, sessionStreak, nextPlanned, weekStatus, coachLine, computeCard, compareComment, cardDetailHtml, shareCard, futCardHtml, cardTier, cardPos, cardTierLabel, startSession, cancelSession, friendCode, publishCard, loadFriends, get friends() { return friendsCache; } }; // pour le débogage / les tests

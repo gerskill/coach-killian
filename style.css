@@ -765,3 +765,86 @@ body.sess-pad{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 1
 .r-src{font-size:.82rem}
 #recipeList .r-kind{font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.02em}
 #mamanIntro[hidden],#recipesHint[hidden]{display:none!important}
+
+:root{
+  --bg:#0b1120; --card:#141f34; --card2:#1e2d46; --card3:#273b59;
+  --soft:#10192b; --text:#f4f8ff; --muted:#adbed6; --line:#293955;
+  --accent:#67ebd9; --accent-ink:#062723; --blue:#80bcff; --accent2:#ffba77;
+  --r-lg:20px; --r-md:14px; --r-sm:11px;
+}
+@media(prefers-color-scheme:light){
+  :root{
+    --bg:#edf3f8; --card:#fff; --card2:#eff4fa; --card3:#fff; --soft:#f7fbff;
+    --text:#10203a; --muted:#526580; --line:#dbe5f0; --accent:#007369;
+    --accent-ink:white; --blue:#195eb1; --accent2:#a34b15;
+  }
+}
+.topbar{padding-inline:max(14px,calc(50% - 490px))}
+.brand{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px}
+.monogram{width:40px;color:var(--accent);grid-row:1/3}
+#title,.card h2,.dial-label,.th-streak b,.gauges .ring-text b{
+  font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;letter-spacing:.015em
+}
+#title{font-size:26px;text-transform:uppercase;font-style:italic}
+.eyebrow{color:var(--muted);font-size:11px}
+.card h2{font-size:23px;line-height:1.12}
+.btn{border-radius:13px}
+.tabbar{max-width:616px;margin-inline:auto;border-radius:21px}
+.tab{border-radius:15px}
+.tab.active{background:var(--accent);color:var(--accent-ink)}
+.gauges.card{
+  --kcal:#67ebd9;--p:#92caff;--g:#ffba77;--l:#d8abff;
+  --muted:#c1d3e9;--track:#ffffff24;--accent2:#ffba77;
+  background:radial-gradient(ellipse at 5% 0%,#174c60,transparent 65%),linear-gradient(125deg,#142740,#152343);
+  color:white;display:grid!important;grid-template-columns:1.15fr 1fr;align-items:center!important;
+  gap:12px!important;padding:16px;border-color:#ffffff1c
+}
+.dial-label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  font-size:23px;text-transform:uppercase;letter-spacing:.05em}
+#energyPct{color:var(--kcal);font-variant-numeric:tabular-nums}
+.gauges.card .ring-wrap{width:100%!important;max-width:206px;height:auto!important;aspect-ratio:1}
+.gauges.card .ring{width:100%!important;height:100%!important;display:block}
+.gauges.card .ring-wrap:before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:repeating-conic-gradient(#adcbe5 0deg 1deg,transparent 1deg 6deg);
+  mask:radial-gradient(closest-side,transparent 96%,black 97%);opacity:.7}
+.gauges.card .ring-bg,.gauges.card .ring-fg{stroke-width:7!important}
+.gauges .ring-text b{font-size:clamp(30px,9vw,46px)}
+.gauges.card .bars{grid-template-columns:1fr;gap:16px!important}
+.gauges.card .bar{background:none;text-align:left;align-items:stretch;padding:0;gap:5px}
+.gauges .mini,.gauges .mpct{display:none}
+.gauges.card .bar-head{align-items:flex-start;gap:2px}
+.gauges .track{display:block;height:6px;background:var(--track)}
+.gauges .bar[data-k=p] .fill{background:var(--p)}
+.gauges .bar[data-k=g] .fill{background:var(--g)}
+.gauges .bar[data-k=l] .fill{background:var(--l)}
+.th-top:before{content:"Entraînement";font:700 23px "Barlow Condensed",sans-serif}
+.th-streak b{font-size:24px}
+.th-week .wd{min-height:50px}
+#sheetBody textarea{display:block;width:100%;padding:12px;resize:vertical;font:inherit}
+#sheetBody a.btn{text-decoration:none}
+#replyError{color:var(--red)}
+@media(max-width:480px){
+  .monogram{display:none}
+  .brand{display:flex;align-items:flex-start}
+  #title{font-size:clamp(17px,4.9vw,22px);white-space:nowrap}
+  .eyebrow{font-size:10px}
+  .topbar{flex-wrap:wrap}
+  .date-label{padding-inline:5px;font-size:12px!important}
+  .tab{font-size:clamp(9px,2.55vw,11px)}
+  .gauges.card{padding:12px;gap:8px!important}
+  .gauges .ring-text small#kcalLeft{font-size:10px}
+  .th-streak span{font-size:11px}
+}
+@media(max-width:350px){
+  .topbar{flex-wrap:wrap;justify-content:center}
+  .gauges.card{grid-template-columns:1fr}
+  .gauges.card .bars{grid-template-columns:repeat(3,1fr);gap:5px!important}
+  .gauges .bar-num{font-size:10px}
+}
+@media(min-width:900px){
+  main:has(#view-today.active){max-width:1004px;padding-top:24px}
+  #view-today.active{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  #view-today>.card{margin:0}
+  #backupBanner{grid-column:1/-1}
+  #view-today>.gauges,#trainHome{align-self:stretch}
+}

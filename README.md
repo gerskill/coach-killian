@@ -4,7 +4,7 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v16** · cache du service worker **`coach-killian-v19`**
+- **Version actuelle :** appli **v17** · cache du service worker **`coach-killian-v21`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
@@ -36,7 +36,7 @@ Six onglets en bas de l’écran :
 | **Recettes** | Sous-onglets **Recettes**, **Courses**, **Frigo** |
 | **Séance** | Séance A ou B, échauffement, minuteur, bibliothèque d’exercices, historique |
 | **Progrès** | Poids, nutrition sur 7 jours, progression par exercice, bilan de la semaine, photos physique, carte coach, amis |
-| **Réglages** | Compte et synchro, objectifs, repas rapides, shaker, clé Claude, sauvegarde, confidentialité, crédits |
+| **Réglages** | Compte et synchro, objectifs, repas rapides, shaker, choix de l’assistant, sauvegarde, confidentialité, crédits |
 
 Liens directs par ancre : `#today`, `#add`, `#recipes`, `#courses`, `#frigo`, `#train`, `#progress`, `#settings`.
 
@@ -54,7 +54,7 @@ Liens directs par ancre : `#today`, `#add`, `#recipes`, `#courses`, `#frigo`, `#
   - dictée des chiffres du code-barres ;
   - **favoris** et **Refaire hier** ;
   - **repas rapides** (portions ½, ×1, ×1,5, ×2) ;
-  - photo du repas analysée par Claude ;
+  - photo du repas avec estimation facultative via ChatGPT ou Grok ;
   - **aliments de base** hors ligne (42 aliments, valeurs moyennes type CIQUAL, pour 100 g) ;
   - saisie manuelle des macros.
 - Repas rapides par défaut : plats (riz poulet curry, pâtes thon tomate, couscous, chili, etc.), shaker maison, petits-déjeuners (crêpes protéinées, omelette, overnight). On peut en créer d’autres et restaurer la liste par défaut.
@@ -67,13 +67,11 @@ Liens directs par ancre : `#today`, `#add`, `#recipes`, `#courses`, `#frigo`, `#
 - **Dictée** (Web Speech API, `fr-FR`) : chiffres ou nombres en français (« trois zéro dix-sept… », « quatre-vingt-deux »). Si le code est un EAN valide, la recherche part toute seule.
 - Limite connue : Apple n’active pas la reconnaissance vocale dans une web app ajoutée à l’écran d’accueil (bug WebKit 225298). Dans ce cas, l’appli invite à utiliser le micro du clavier iOS. Dans Safari, la dictée fonctionne.
 
-### Photo du repas (Claude)
+### ChatGPT et Grok
 
-- L’utilisateur colle sa propre clé API Claude dans **Réglages → Analyse photo (IA)**.
-- Modèles proposés : `claude-haiku-5-5` (défaut, plus rapide) et `claude-sonnet-5-5` (plus précis).
-- Claude liste les aliments, estime grammes et macros ; le résultat est modifiable avant l’ajout au journal.
-- Sans clé, la photo peut rester dans le journal sans analyse.
-- Compteur d’usage mensuel, messages d’erreur en français (clé invalide, crédit épuisé, etc.).
+Dans Réglages → Mon assistant, choisis ChatGPT (par défaut) ou Grok. Pour un repas, le Frigo ou une comparaison physique, relis et copie la demande, ouvre l’assistant, colle le texte et joins toi-même les photos. Reviens dans l’appli et colle la réponse JSON. Vérifie les estimations avant de les utiliser. « Saisir sans IA » permet de journaliser une photo hors ligne.
+
+La v17 retire l’ancienne clé locale au démarrage, sans la révoquer chez le fournisseur. Aucune clé IA ni facturation API dans l’appli. Les limites du service choisi restent applicables.
 
 ### Recettes, recettes de maman, liste de courses
 
@@ -93,7 +91,7 @@ L’onglet **Recettes** a trois sous-onglets : **Recettes | Courses | Frigo**.
 
 **Courses** — liste de courses (45 articles par défaut, par catégorie). Cocher, changer la quantité, renommer, supprimer, ajouter un article ou une catégorie, décocher tout, supprimer les cochés, restaurer la liste par défaut. Depuis une recette, « Ajouter les ingrédients à la liste » ajoute les quantités des portions choisies. Stockée à part (`coachKillian.courses`), incluse dans l’export.
 
-**Frigo** — 1 à 3 photos du frigo, du placard ou des produits, plus un champ « J’ai aussi… ». Claude détecte les ingrédients (modifiables), puis propose 2 ou 3 recettes prise de masse, en tenant compte des goûts et de ce qu’il reste à manger dans la journée. Actions : ajouter au jour, enregistrer dans Mes recettes, envoyer les ingrédients manquants vers les courses. Utilise la même clé Claude que l’analyse photo.
+**Frigo** — 1 à 3 photos du frigo, du placard ou des produits, plus un champ « J’ai aussi… ». L’assistant détecte les ingrédients (modifiables), puis propose 2 ou 3 recettes prise de masse, en tenant compte des goûts et de ce qu’il reste à manger dans la journée. Actions : ajouter au jour, enregistrer dans Mes recettes, envoyer les ingrédients manquants vers les courses.
 
 ### Séances A/B, échauffement, minuteur, durée
 
@@ -132,7 +130,7 @@ La séance suivante est l’autre lettre que la dernière enregistrée (A puis B
 - Nutrition sur 7 jours (kcal et protéines).
 - **Progression par exercice** : charge, volume, ou 1RM estimé par la formule d’**Epley** (`charge × (1 + reps / 30)`). Les records sont marqués. Pour les exercices au poids du corps, le suivi se fait en répétitions.
 - **Bilan de la semaine** : moyennes kcal et protéines, jours où l’objectif est atteint (≥ 95 % des kcal et des protéines), nombre de séances, tendance du poids. Si la prise ralentit (moins de +0,2 kg/semaine sur environ 2 semaines), un bouton propose **+200 kcal/jour** (+50 g de glucides).
-- **Photos physique** : poses face, profil, dos, stockées dans IndexedDB. Comparaison avant / après. « Analyser avec Claude » envoie seulement les 2 photos choisies. Le pourcentage de masse grasse éventuellement renvoyé par l’IA est retiré de l’affichage.
+- **Photos physique** : poses face, profil, dos, stockées dans IndexedDB. Comparaison avant / après. Le partage avec un assistant est manuel. Le pourcentage de masse grasse éventuellement renvoyé par l’IA est retiré de l’affichage.
 
 ### Carte coach et amis
 
@@ -158,7 +156,7 @@ Dans **Progrès** :
 - Fusion : dernière écriture gagnante pour les réglages ; fusion élément par élément pour le journal (une ligne par jour), les séances, les pesées, les favoris, les recettes perso et l’album de cartes.
 - **Sauvegarde** : export JSON (données + liste de courses ; photos physique seulement si l’option est cochée). Sur iPhone, « Sauvegarder » ouvre la feuille de partage pour enregistrer dans Fichiers / iCloud. Rappel si aucune sauvegarde fichier depuis 7 jours.
 - Stockage persistant demandé au navigateur. **Instantanés automatiques** : 1 par jour dans IndexedDB, 7 derniers, restauration possible si les données ont été effacées.
-- La clé Claude n’est jamais dans l’export.
+- **Tout effacer sur cet appareil** supprime journal, séances, courses, session Frigo, session de connexion, photos physique et instantanés locaux. Cette action ne supprime pas les données déjà synchronisées dans Supabase ; une reconnexion au même compte peut les restaurer.
 
 ---
 
@@ -172,7 +170,7 @@ coach-killian/
 ├── app.js                  toute la logique métier
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v19
+├── sw.js                   service worker, cache coach-killian-v21
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels
 ├── icons/                  icônes 192, 512, maskable, apple-touch
@@ -193,7 +191,6 @@ coach-killian/
 | `localStorage` `coachKillian.v1` | journal, séances, pesées, objectifs, repas rapides, favoris, recettes perso, brouillon de séance, album de cartes |
 | `localStorage` `coachKillian.courses` | liste de courses |
 | `localStorage` `coachKillian.frigo` | session Frigo en cours (sans les photos) |
-| `localStorage` `coachKillian.anthropicKey` | clé API Claude, uniquement sur l’appareil |
 | `localStorage` `coachKillian.sync` / `coachKillian.auth` | état de synchro et session Supabase |
 | IndexedDB `coachKillian`, magasin `photos` | photos physique |
 | IndexedDB `coachKillian`, magasin `snaps` | instantanés quotidiens (7) |
@@ -201,18 +198,18 @@ coach-killian/
 ### Services externes
 
 - **Open Food Facts** : recherche et fiches produit par code-barres.
-- **API Claude (Anthropic)** : photo du repas, Frigo, analyse des photos physique. Appel direct depuis le navigateur avec la clé de l’utilisateur.
+- **ChatGPT et Grok** via liens externes et copier-coller.
 - **Supabase** : comptes et synchro. La bibliothèque est chargée depuis `vendor/supabase/supabase.js`.
 
 ### Service worker
 
-`sw.js` précache la coquille de l’appli (HTML, CSS, JS, icônes, polyfill code-barres, supabase-js, polices, photos des exercices des séances A et B). Les autres images d’exercices sont mises en cache à la première ouverture. Les requêtes vers Open Food Facts et Anthropic ne sont pas mises en cache. Stratégie : réponse du cache si présente, sinon réseau, avec mise à jour du cache en arrière-plan.
+`sw.js` précache la coquille de l’appli (HTML, CSS, JS, icônes, polyfill code-barres, supabase-js, polices, photos des exercices des séances A et B). Les autres images d’exercices sont mises en cache à la première ouverture. Les requêtes vers Open Food Facts ne sont pas mises en cache. Stratégie : réponse du cache si présente, sinon réseau, avec mise à jour du cache en arrière-plan.
 
 Quand on modifie un fichier de l’appli, il faut incrémenter le nom du cache dans `sw.js` pour que les appareils déjà installés récupèrent la nouvelle version. `README.md` n’est pas dans ce cache.
 
 ### Tests
 
-Les tests automatisés (Playwright) ne sont pas dans ce dépôt. Ils vivent à côté, sur la machine de développement.
+Les tests de sécurité et du service worker utilisent le lanceur intégré à Node.js : `node --test tests/*.test.cjs`. Les tests d’interface Playwright vivent à côté, sur la machine de développement.
 
 ---
 
@@ -268,12 +265,11 @@ Fonctions `security definer`, exécutables seulement par un utilisateur connect�
 ## Confidentialité et sécurité
 
 - Le dépôt est public et ne contient **aucune donnée personnelle** de suivi (repas, séances, pesées, photos). Ces données restent dans le navigateur de chaque appareil, et dans Supabase seulement si un compte est connecté.
-- La **clé API Claude** est stockée uniquement en local (`coachKillian.anthropicKey`). Elle n’est pas synchronisée et n’est pas incluse dans l’export. Elle n’est envoyée qu’à `api.anthropic.com`.
-- Les **photos physique** restent dans IndexedDB sur l’appareil. Elles ne sont pas synchronisées. Elles ne partent vers Claude que si l’utilisateur lance « Analyser avec Claude », et seulement les 2 photos choisies. Elles n’entrent dans une sauvegarde fichier que si l’option est cochée.
-- Ne sont pas synchronisés non plus : la clé Claude, les instantanés, le minuteur de repos.
+- Les photos physique et instantanés restent locaux. Les photos physique ne figurent dans une sauvegarde fichier que sur demande. Les miniatures des repas font partie du journal synchronisé.
+- Aucune photo envoyée automatiquement aux assistants.
 - Supabase : RLS sur `user_data`, `profiles` et `friendships`. Un code ami ne révèle que le pseudo tant que la demande n’est pas acceptée.
 - Les recherches de produits partent vers Open Food Facts.
-- « Tout effacer » dans Réglages supprime les données locales.
+- « Tout effacer sur cet appareil » dans Réglages supprime les données locales, y compris les photos et instantanés. Les données Supabase ne sont pas effacées.
 - L’appli donne des repères généraux : ce n’est pas un avis médical.
 
 ---
