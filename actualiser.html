@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actualiser Coach Killian</title>
+<style>
+body{margin:0;background:#0b1120;color:#f4f8ff;font:16px/1.5 system-ui;display:grid;min-height:100svh;place-items:center}
+main{max-width:25rem;margin:20px;padding:24px;background:#141f34;border:1px solid #293955;border-radius:20px}
+h1{margin:0;font-size:1.5rem}p{color:#c1d3e9}a{color:#67ebd9}button{background:#67ebd9;color:#062723;border-radius:12px;font:inherit;font-weight:bold;border:0;padding:12px 18px;cursor:pointer;margin-right:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Coach Killian</h1>
+<p role="status" id="status">Recherche de la dernière version dans ce navigateur…</p>
+<button hidden id="retry">Réessayer</button> <a href="./#coach">Ouvrir le Coach</a>
+</main>
+<script>
+  const message = document.querySelector('#status');
+  const retry = document.querySelector('#retry');
+  retry.onclick = () => location.reload();
+  async function refresh() {
+    if (!navigator.serviceWorker) throw Error();
+    const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    if (!reg.installing) await reg.update();
+    const candidate = reg.installing || reg.waiting || reg.active;
+    if (!candidate) throw Error();
+    message.textContent = 'Préparation de la dernière version…';
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(reject, 60000);
+      function inspect() {
+        if (candidate.state === 'installed') candidate.postMessage('install-release');
+        if (candidate.state === 'activated' || candidate.state === 'redundant') {
+          clearTimeout(timeout);
+          candidate.removeEventListener('statechange', inspect);
+          if (candidate.state === 'activated') resolve();
+          else reject();
+        }
+      }
+      candidate.addEventListener('statechange', inspect);
+      inspect();
+    });
+    location.replace('./#coach');
+  }
+  refresh().catch(() => {
+    message.textContent = 'Mise à jour non confirmée. Vérifie ta connexion et réessaie dans le navigateur où tu utilises Coach Killian.';
+    retry.hidden = false;
+  });
+</script>
+</body>
+</html>

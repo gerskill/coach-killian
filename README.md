@@ -4,10 +4,16 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v25** · cache du service worker **`coach-killian-v25`**
+- **Version actuelle :** appli **v26** · cache du service worker **`coach-killian-v26`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v26
+
+- Coach affiche la journée, les séances, les repas et un accès direct au jus. Le bilan d’humeur local est facultatif et replié.
+- Les autres bilans locaux de la v25 restent consultables sur demande dans Réglages → Confidentialité et santé → Ouvrir mon suivi privé. Ils ne figurent ni dans la vue quotidienne ni dans les demandes générales.
+- La vérification des mises à jour reprend au retour dans l’application. Le bouton d’actualisation est disponible aussi dans les réglages. La page [actualiser.html](./actualiser.html) vérifie la mise à jour dans le navigateur utilisé et rouvre le Coach sans vider les données.
 
 ## Nouveautés v25
 
@@ -185,7 +191,7 @@ coach-killian/
 ├── app.js                  toute la logique métier
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v25
+├── sw.js                   service worker, cache coach-killian-v26
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels
@@ -292,7 +298,7 @@ Fonctions `security definer`, exécutables seulement par un utilisateur connect�
 
 ## Historique des versions
 
-Les numéros d’appli (affichés en bas de Réglages) et les numéros de cache du service worker ne sont pas identiques.
+Les numéros d’appli (affichés dans Réglages) et les numéros de cache du service worker ne sont pas identiques.
 
 | Commit | Date | Évolution |
 | --- | --- | --- |

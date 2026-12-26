@@ -1,4 +1,4 @@
-#coachLab .ck-grid, #ckPreview .ck-grid {
+#coachLab .ck-grid, #ckPreview .ck-grid, #ckPrivate .ck-grid {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:8px;
@@ -43,14 +43,25 @@
 #ckPreview textarea { display:block; margin:10px 0; font-size:1rem }
 #ckPreview .ck-grid { margin-bottom:8px }
 @media(max-width:350px) {
-  #coachLab .ck-grid, #ckPreview .ck-grid { grid-template-columns:1fr }
+  #coachLab .ck-grid, #ckPreview .ck-grid, #ckPrivate .ck-grid { grid-template-columns:1fr }
 }
 
-#coachLab .ck-personal { border-color:var(--accent) }
-#coachLab .ck-personal-stat { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0 }
-#coachLab .ck-personal-stat strong { display:block; font-size:1.65rem; line-height:1.15; font-variant-numeric:tabular-nums }
-#coachLab .ck-personal-stat span { font-size:.82rem; color:var(--muted) }
-#coachLab .ck-personal label { min-width:0; font-size:.85rem }
-#coachLab .ck-personal select { width:100%; margin-top:4px }
-#coachLab .ck-personal form button { grid-column:1/-1 }
-#coachLab #ckPersonalStatus:empty { display:none }
+
+#ckPrivate .ck-personal-stat { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0 }
+#ckPrivate .ck-personal-stat strong { display:block; font-size:1.65rem; line-height:1.15; font-variant-numeric:tabular-nums }
+#ckPrivate .ck-personal-stat span { font-size:.82rem; color:var(--muted) }
+#ckPrivate label { min-width:0; font-size:.85rem }
+#ckPrivate select { width:100%; margin-top:4px }
+#ckPrivate form button { grid-column:1/-1 }
+#ckPersonalStatus:empty, #ckMoodStatus:empty { display:none }
+
+#coachLab .ck-day { background:linear-gradient(135deg,#29d9c018,transparent 68%),var(--card) }
+.ck-focus { margin:10px 0 16px; line-height:1.5 }
+.ck-mood { border-top:1px solid var(--line); margin-top:16px; padding-top:4px }
+.ck-scale { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; margin:8px 0 14px }
+.ck-scale button { color:var(--text); background:var(--card2); border:1px solid var(--line); border-radius:11px; min-height:50px; padding:4px 1px; font:600 .78rem system-ui; cursor:pointer }
+.ck-scale button[aria-pressed=true] { background:var(--accent); color:var(--accent-ink) }
+.ck-mood .ck-count { padding:5px 0 }
+#ckPrivate summary { padding:12px 0; cursor:pointer }
+#ckPrivate .ck-grid { margin:12px 0 }
+#ckPrivate .ck-personal-stat strong { color:var(--accent) }

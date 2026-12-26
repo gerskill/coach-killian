@@ -27,7 +27,7 @@ test('jus enregistré, ingrédients et liste de courses multipliables', () => {
     "addRecipeToShop(juice, 3); [juice.cat, recipeMacros(juice).kcal, recipeHasMacros(juice), C.items.find(i => i.k === 'carottes').qty, C.items.find(i => i.k === 'betterave').qty, C.items.find(i => i.k === 'gingembre-frais').qty, C.items.find(i => i.k === 'curcuma').qty, C.items.find(i => i.k === 'citron').qty, BASE_FOODS.some(f => f.name === 'Gingembre en poudre')]", context);
   assert.deepEqual(Array.from(result), ['jus', 103, true, '450 g', '300 g', '24 g', '6 g', '2 citrons', true]);
   assert.match(read('index.html'), /data-rc="jus"/);
-  assert.match(read('sw.js'), /coach-killian-v25/);
+  assert.match(read('sw.js'), /coach-killian-v26/);
 });
 
 test('migration ajoute le jus une fois et préserve les repas existants', () => {
@@ -36,20 +36,58 @@ test('migration ajoute le jus une fois et préserve les repas existants', () => 
   assert.deepEqual(Array.from(result), [1, 'Perso', 'old']);
 });
 
-test('bilan personnel non partagé et compte seulement les jours déclarés', () => {
+const key = 'coachKillian.personal.v1';
+const day = '2026-12-26';
+const sensitive = /cannabis|tabac|fum[eé]|sevrage|craving|tobacco|data-private-help/i;
+const press = (root, attr, dataset) => root.onclick({ target: { closest: () => ({
+  hasAttribute: name => name === attr, dataset
+}) } });
+
+test('Coach ne révèle pas le suivi privé, même avec des bilans antérieurs', () => {
   const { context, nodes, stored } = setup();
+  const previous = { tobacco: 'yes', cannabis: 'none', craving: '8', mood: '4' };
+  stored.set(key, JSON.stringify({ [day]: previous }));
   context.window.renderCoach();
   const root = nodes['#coachLab'];
-  const submit = (tobacco, cannabis, mood, craving) => root.onsubmit({ preventDefault() {}, target: { dataset: { personal: 'checkin' }, elements: Object.fromEntries(Object.entries({ tobacco, cannabis, mood, craving }).map(([key, value]) => [key, { value }])) } });
+  assert.doesNotMatch(root.innerHTML, sensitive);
+  assert.match(root.innerHTML, /Mon humeur · Bien/);
+  assert.match(root.innerHTML, /data-juice/);
+  assert.doesNotMatch(read('index.html'), sensitive);
+  assert.equal(nodes['#sheetBody'], undefined);
+  for (const match of root.innerHTML.matchAll(/data-prompt="(\d+)"/g)) {
+    press(root, 'data-prompt', { prompt: match[1] });
+    assert.doesNotMatch(nodes['#ckText'].value, sensitive);
+  }
+  press(root, 'data-mood', { mood: '2' });
+  assert.deepEqual(JSON.parse(stored.get(key))[day], { ...previous, mood: '2' });
+  assert.doesNotMatch(root.innerHTML, sensitive);
+  assert.match(root.innerHTML, /Prends quelques minutes/);
+  press(root, 'data-mood', { mood: '' });
+  assert.deepEqual(JSON.parse(stored.get(key))[day], { ...previous, mood: '' });
+  assert.doesNotMatch(vm.runInContext('JSON.stringify(localDocs())', context), sensitive);
+});
+
+test('suivi privé uniquement à la demande, validation et effacement local', () => {
+  const { context, nodes, stored } = setup();
+  vm.runInContext('toast = () => {}', context);
+  context.window.renderCoach();
+  const open = () => nodes['#openPrivate'].onclick();
+  const submit = (tobacco, cannabis, mood, craving) => nodes['#ckPrivate'].onsubmit({
+    preventDefault() {}, target: { elements: Object.fromEntries(Object.entries({ tobacco, cannabis, mood, craving }).map(([key, value]) => [key, { value }])) }
+  });
+  open();
   submit('none', 'unknown', '4', '7');
-  assert.match(root.innerHTML, /<strong>1<\/strong><span>Jours sans tabac/);
-  assert.match(root.innerHTML, /<strong>0<\/strong><span>Jours sans cannabis/);
-  assert.match(nodes['#ckPersonalStatus'].textContent, /enregistré/);
-  assert.equal(JSON.parse(stored.get('coachKillian.personal.v1'))['2026-12-26'].craving, '7');
-  assert.doesNotMatch(vm.runInContext('JSON.stringify(localDocs())', context), /craving|tobacco|cannabis/);
+  assert.equal(nodes['#sheetBody'].innerHTML, '');
+  assert.equal(JSON.parse(stored.get(key))[day].craving, '7');
+  open();
+  assert.match(nodes['#sheetBody'].innerHTML, /<strong>1<\/strong><span>Jours sans tabac/);
+  assert.match(nodes['#sheetBody'].innerHTML, /<strong>0<\/strong><span>Jours sans cannabis/);
+  assert.doesNotMatch(vm.runInContext('JSON.stringify(localDocs())', context), sensitive);
   submit('none', 'none', '9', '99');
-  assert.equal(JSON.parse(stored.get('coachKillian.personal.v1'))['2026-12-26'].cannabis, 'unknown');
-  root.onclick({target: { closest: () => ({ hasAttribute: name => name === 'data-personal-clear' }) }});
-  assert.equal(stored.has('coachKillian.personal.v1'), false);
-  assert.match(root.innerHTML, /Aucun bilan enregistré/);
+  assert.equal(JSON.parse(stored.get(key))[day].cannabis, 'unknown');
+  nodes['[data-personal-clear]'].onclick();
+  assert.equal(stored.has(key), false);
+  assert.equal(nodes['#sheetBody'].innerHTML, '');
+  context.window.renderCoach();
+  assert.doesNotMatch(nodes['#coachLab'].innerHTML, sensitive);
 });

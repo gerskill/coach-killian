@@ -51,47 +51,57 @@
     if (view === 'coach') window.renderCoach();
   };
   const status = $('#releaseStatus');
-  let worker;
-  let requested = false;
+  let worker, checking = false, requested = false;
+  const initialController = navigator.serviceWorker?.controller;
   function offer(candidate) {
     worker = candidate;
     $('#releaseNotice').hidden = false;
     status.textContent = 'Nouvelle version prête.';
+    $('#checkRelease').textContent = 'Actualiser maintenant';
+  }
+  function observe(candidate) {
+    if (!candidate) return;
+    const update = () => {
+      if (candidate.state === 'installed' && navigator.serviceWorker.controller) offer(candidate);
+      if (candidate.state === 'activated' && !initialController) status.textContent = 'Version installée.';
+      if (candidate.state === 'redundant' && !worker) status.textContent = 'Installation interrompue. Réessaie en ligne.';
+    };
+    candidate.onstatechange = update;
+    update();
   }
   async function check() {
+    if (checking || !$('#releaseNotice').hidden) return;
     if (!navigator.serviceWorker || location.protocol === 'file:') {
       status.textContent = 'Ouvre la version en ligne pour les mises à jour.';
       return;
     }
+    checking = true;
     status.textContent = 'Recherche en cours…';
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-      const observe = () => {
-        const candidate = registration.installing;
-        if (!candidate) return;
-        candidate.onstatechange = () => {
-          if (candidate.state === 'installed' && navigator.serviceWorker.controller) offer(candidate);
-          if (candidate.state === 'activated') status.textContent = 'Version installée.';
-          if (candidate.state === 'redundant') status.textContent = 'Installation interrompue. Réessaie en ligne.';
-        };
-      };
-      registration.onupdatefound = observe;
-      observe();
-      if (registration.waiting) return offer(registration.waiting);
-      if (!registration.installing) await registration.update();
+      registration.onupdatefound = () => observe(registration.installing);
+      if (registration.installing) observe(registration.installing);
+      else if (!registration.waiting) await registration.update();
       if (registration.waiting) offer(registration.waiting);
-      else if (!registration.installing) status.textContent = 'Application à jour.';
+      else if (registration.installing) status.textContent = 'Téléchargement en cours…';
+      else if ($('#releaseNotice').hidden) status.textContent = 'Application à jour.';
     } catch {
       status.textContent = 'Vérification impossible. Réessaie avec une connexion.';
-    }
+    } finally { checking = false; }
   }
-  $('#checkRelease').onclick = check;
-  $('#installRelease').onclick = () => {
+  function install() {
+    if (!worker || worker.state === 'activated' || worker.state === 'redundant') return location.reload();
     requested = true;
     worker.postMessage('install-release');
-  };
+  }
+  $('#checkRelease').onclick = () => $('#releaseNotice').hidden ? check() : install();
+  $('#installRelease').onclick = install;
   navigator.serviceWorker?.addEventListener('controllerchange', () => {
     if (requested) location.reload();
+    else if (initialController) offer(null);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') check();
   });
   window.addEventListener('online', check);
   window.addEventListener('load', check);
