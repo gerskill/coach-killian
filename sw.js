@@ -1,7 +1,7 @@
 /* Coach Killian – service worker : app shell en cache, Open Food Facts en réseau */
-const CACHE = 'coach-killian-v34';
+const CACHE = 'coach-killian-v35';
 const SHELL = [
-  './', './index.html', './style.css', './app.js', './fullbody.js', './design.js', './manifest.json',
+  './', './index.html', './style.css', './app.js', './products.js', './fullbody.js', './design.js', './manifest.json',
   ...['studio', 'nutrition', 'training', 'progress', 'coach'].flatMap(name => ['./' + name + '.css', './' + name + '.js']),
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   // lecteur de codes-barres pour iPhone (polyfill + wasm locaux, utilisables hors ligne)

@@ -4,10 +4,19 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v34** · cache du service worker **`coach-killian-v34`**
+- **Version actuelle :** appli **v35** · cache du service worker **`coach-killian-v35`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v35
+
+- Nouvel onglet **Produits** dans Recettes : **Recettes | Courses | Frigo | Produits**.
+- Mes produits : produits des magasins suisses (Coop, Migros, Lidl, Aldi, Denner, Autre) avec prix en CHF, taille du paquet, macros pour 100 g ou 100 ml, note. Filtre par magasin et recherche. La liste démarre vide : aucun prix n’est inventé. Pour pré-remplir des produits envoyés en photo, les ajouter à `DEFAULT_PRODUCTS` dans `products.js` puis augmenter `PRODUCTS_REV`.
+- **Composer un repas / une recette** : produits + quantités, calcul en direct des kcal, protéines, glucides, lipides et du coût en CHF, avec le détail par portion. Actions : ajouter au journal, enregistrer dans Mes recettes, ajouter à la liste de courses (suivi dans « Menus sélectionnés »).
+- Courses : prix estimé en CHF sur les articles qui correspondent à un produit enregistré, et ligne **Budget estimé**.
+- Bouton « Scanner l’étiquette (IA) » : pré-remplit la fiche seulement si une clé Claude est présente ; sinon la saisie manuelle reste possible.
+- Stockage `coachKillian.produits`, synchro Supabase clé `products` (fusion par id).
 
 ## Nouveautés v34
 
@@ -87,7 +96,7 @@ Six onglets en bas de l’écran :
 | **Progrès** | Poids, nutrition sur 7 jours, progression par exercice, bilan de la semaine, photos physique, carte coach, amis |
 | **Réglages** | Compte et synchro, objectifs, repas rapides, shaker, choix de l’assistant, sauvegarde, confidentialité, crédits |
 
-Liens directs par ancre : `#today`, `#add`, `#recipes`, `#courses`, `#frigo`, `#train`, `#progress`, `#settings`.
+Liens directs par ancre : `#today`, `#add`, `#recipes`, `#courses`, `#frigo`, `#produits`, `#train`, `#progress`, `#settings`.
 
 ---
 
@@ -245,7 +254,7 @@ coach-killian/
 ├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v34
+├── sw.js                   service worker, cache coach-killian-v35
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels
@@ -266,6 +275,8 @@ coach-killian/
 | --- | --- |
 | `localStorage` `coachKillian.v1` | journal, séances, pesées, objectifs, repas rapides, favoris, recettes perso, brouillon de séance, album de cartes |
 | `localStorage` `coachKillian.courses` | liste de courses |
+| `localStorage` `coachKillian.produits` | produits des magasins (prix CHF, macros) |
+| `localStorage` `coachKillian.compositeur` | repas en cours dans le compositeur |
 | `localStorage` `coachKillian.frigo` | session Frigo en cours (sans les photos) |
 | `localStorage` `coachKillian.sync` / `coachKillian.auth` | état de synchro et session Supabase |
 | IndexedDB `coachKillian`, magasin `photos` | photos physique |
@@ -302,7 +313,7 @@ Table **`public.user_data`** :
 | Colonne | Rôle |
 | --- | --- |
 | `user_id` | propriétaire, `auth.uid()`, suppression en cascade avec le compte |
-| `key` | nom de la donnée (`profile`, `presets`, `prefs`, `draft`, `courses`, `frigo`, `workouts`, `weights`, `favs`, `myRecipes`, `cardAlbum`, ou `log:AAAA-MM-JJ`) |
+| `key` | nom de la donnée (`profile`, `presets`, `prefs`, `draft`, `courses`, `frigo`, `workouts`, `weights`, `favs`, `myRecipes`, `cardAlbum`, `products`, ou `log:AAAA-MM-JJ`) |
 | `value` | contenu JSON |
 | `updated_at` | heure de la modification côté appareil |
 | `synced_at` | heure d’écriture côté serveur, pour la synchro incrémentale |

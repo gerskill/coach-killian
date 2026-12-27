@@ -856,3 +856,38 @@ body.sess-pad{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 1
 .shop-menus{display:flex;flex-wrap:wrap;gap:8px}
 .shop-menu{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 4px 4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:600}
 .shop-menu-x{flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--text);font-size:1.3rem;cursor:pointer}
+
+/* ---------- Produits & compositeur (v35) ---------- */
+#recipeSeg button{font-size:.8rem;gap:3px;padding:0 2px}
+#recipeSeg button svg.i{width:14px;height:14px}
+.pr-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.pr-card{border:1px solid var(--line, #e3e3e3);border-radius:14px;padding:12px;background:var(--card, #fff)}
+.pr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pr-name{font-weight:700;line-height:1.25}
+.pr-store{flex:none;font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef3ef;color:#1d4d33}
+.pr-migros{background:#fff1e6;color:#b34700}
+.pr-lidl{background:#e8f1ff;color:#0b4ea2}
+.pr-aldi{background:#e7f0ff;color:#123f8c}
+.pr-denner{background:#fdeaea;color:#a32020}
+.pr-autre{background:#f0f0f0;color:#444}
+.pr-macros{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:.86rem}
+.pr-macros small{color:var(--muted)}
+.pr-price{margin-top:6px;font-size:.9rem}
+.pr-per{color:var(--muted);font-size:.8rem;margin-left:4px}
+.pr-notes{margin-top:4px;font-size:.82rem;color:var(--muted)}
+.pr-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pr-empty{text-align:left;line-height:1.4}
+.cp-lines{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.cp-lines li{display:flex;align-items:center;gap:6px}
+.cp-lines select{flex:1;min-width:0}
+.cp-qty{display:flex;align-items:center;gap:4px;flex:0 0 104px}
+.cp-qty input{width:64px;text-align:right}
+.cp-port{flex:0 0 92px}
+.cp-totals{margin:12px 0}
+.cp-cost,.cp-per{margin:6px 0 0;font-size:.92rem}
+.pf-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pf-macros label{font-size:.78rem}
+.pf-macros input{width:100%;min-width:0}
+.shop-chf{display:inline-block;margin-left:6px;font-size:.74rem;font-weight:700;color:#1d4d33;background:#eef3ef;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.shop-budget{margin:8px 0 0;font-weight:700;font-size:.92rem}
+@media (max-width:360px){#recipeSeg button{font-size:.74rem}#recipeSeg button svg.i{display:none}}

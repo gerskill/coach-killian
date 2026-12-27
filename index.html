@@ -141,6 +141,7 @@
       <button class="active" data-rm="recipes" role="tab"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg> Recettes</button>
       <button data-rm="courses" role="tab"><svg class="i" aria-hidden="true"><use href="#i-cart"/></svg> Courses <span class="shop-badge" id="shopBadge"></span></button>
       <button data-rm="frigo" role="tab"><svg class="i" aria-hidden="true"><use href="#i-fridge"/></svg> Frigo</button>
+      <button data-rm="produits" role="tab">🏷️ Produits</button>
     </div>
     <div id="recipesPane">
     <div class="card">
@@ -214,6 +215,17 @@
         <button class="btn ghost block mt8 small" id="frReset">Recommencer</button>
       </div>
       <div id="frResults"></div>
+    </div>
+    <div id="produitsPane" hidden>
+      <div class="card" id="composer"></div>
+      <div class="card">
+        <div class="card-head"><h2>Mes produits</h2><span class="muted shop-sum" id="productCount"></span></div>
+        <p class="hint">Tes produits de Suisse (Coop, Migros, Lidl, Aldi, Denner) avec le prix en CHF et les macros de l’étiquette.</p>
+        <button class="btn block" id="productNew">＋ Ajouter un produit</button>
+        <input type="search" id="productSearch" class="mt12" aria-label="Chercher un produit" placeholder="Chercher un produit…" autocomplete="off">
+        <div class="chips mt8" id="productStores"></div>
+        <ul class="pr-list" id="productList"></ul>
+      </div>
     </div>
   </section>
 
@@ -305,7 +317,7 @@
       <label>Niveau<select id="level"><option value="beginner">Débutant · guidé</option><option value="regular">Intermédiaire</option><option value="advanced">Avancé · indicateurs détaillés</option></select></label>
       <div id="moduleChoices"></div>
       <button id="openFreeTraining" class="btn ghost block mt8">Programmes libres et ancien mode A/B</button>
-      <p class="hint" id="appVersion">Coach Killian · v34</p>
+      <p class="hint" id="appVersion">Coach Killian · v35</p>
       <button id="checkRelease" class="btn ghost block mt8">Vérifier les mises à jour</button>
       <p id="releaseStatus" role="status" class="hint"></p>
     </div>
@@ -421,6 +433,7 @@
 
 <script src="fullbody.js"></script>
 <script src="app.js"></script>
+<script src="products.js"></script>
 <script src="nutrition.js"></script>
 <script src="training.js"></script>
 <script src="progress.js"></script>

@@ -863,7 +863,7 @@ function renderRecipes() {
   $('#recipeList').innerHTML = list.length ? list.map(r => {
     const m = recipeMacros(r);
     const sub = r.mine
-      ? '🧊 Frigo · ' + esc((MEAL_TYPES[r.type] || MEAL_TYPES.repas).label) + ' · ⏱ ' + esc(r.time)
+      ? (r.source === 'produits' ? '🏷️ Produits · ' : '🧊 Frigo · ') + esc((MEAL_TYPES[r.type] || MEAL_TYPES.repas).label) + ' · ⏱ ' + esc(r.time)
       : r.cat === 'maman'
         ? esc(RECIPE_CATS.maman) + (r.kind ? ' · ' + esc(r.kind) : '') + (r.serves ? ' · ' + esc(r.serves) : '') + ' · ⏱ ' + esc(r.time)
         : esc(RECIPE_CATS[r.cat]) + ' · ⏱ ' + esc(r.time) + ' · ' + r0(m.p) + ' g prot.';
@@ -1187,11 +1187,13 @@ function shopMenusForRecipe(recipeId) {
 
 let recipeMode = 'recipes';
 function setRecipeMode(mode) {
-  recipeMode = ['courses', 'frigo'].includes(mode) ? mode : 'recipes';
+  recipeMode = ['courses', 'frigo', 'produits'].includes(mode) ? mode : 'recipes';
   $$('#recipeSeg button').forEach(b => b.classList.toggle('active', b.dataset.rm === recipeMode));
   $('#recipesPane').hidden = recipeMode !== 'recipes';
   $('#coursesPane').hidden = recipeMode !== 'courses';
   $('#frigoPane').hidden = recipeMode !== 'frigo';
+  if ($('#produitsPane')) $('#produitsPane').hidden = recipeMode !== 'produits';
+  if (recipeMode === 'produits') { $('#recipesPane').hidden = true; }
   if ($('#view-recipes').classList.contains('active')) {
     $('#datenav').style.visibility = recipeMode === 'courses' ? 'hidden' : 'visible';
     history.replaceState(null, '', '#' + (recipeMode === 'recipes' ? 'recipes' : recipeMode));
@@ -4300,7 +4302,7 @@ function show(view) {
   renderSessSticky(); renderRest();
   if (view === 'settings') renderSettings();
   if (view === 'add') renderPresets();
-  if (view === 'recipes') { if (recipeMode === 'courses') renderShop(); else if (recipeMode === 'frigo') renderFrigo(); else renderRecipes(); }
+  if (view === 'recipes') { if (recipeMode === 'courses') renderShop(); else if (recipeMode === 'frigo') renderFrigo(); else if (recipeMode === 'produits') { if (typeof renderProducts === 'function') renderProducts(); } else renderRecipes(); }
   if (view !== 'progress' && view !== 'train') window.refreshStudio?.(view);
   window.scrollTo(0, 0);
   history.replaceState(null, '', '#' + (view === 'recipes' && recipeMode !== 'recipes' ? recipeMode : view));
@@ -4527,7 +4529,7 @@ function bind() {
 /* ---------- Démarrage ---------- */
 bind();
 renderAll();
-{ const h = (location.hash || '').slice(1); if (h === 'courses' || h === 'frigo') { recipeMode = h; setRecipeMode(h); } show(h === 'courses' || h === 'frigo' ? 'recipes' : ['today', 'add', 'recipes', 'train', 'progress', 'coach', 'settings'].includes(h) ? h : 'today'); }
+{ const h = (location.hash || '').slice(1); if (h === 'courses' || h === 'frigo' || h === 'produits') { recipeMode = h; setRecipeMode(h); } show(h === 'courses' || h === 'frigo' || h === 'produits' ? 'recipes' : ['today', 'add', 'recipes', 'train', 'progress', 'coach', 'settings'].includes(h) ? h : 'today'); }
 initSync();
 // stockage : persistant si possible, instantané du jour, détection d'un effacement par iOS
 requestPersist();
