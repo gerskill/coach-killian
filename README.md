@@ -4,10 +4,14 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v30** · cache du service worker **`coach-killian-v30`**
+- **Version actuelle :** appli **v31** · cache du service worker **`coach-killian-v31`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v31
+
+- Recettes : filtres **Entrées** et **Desserts**, 6 entrées, 7 plats, 6 desserts et 6 shakers maison. Le filtre Jus et les recettes de maman sont conservés.
 
 ## Nouveautés v30
 
@@ -108,9 +112,15 @@ La v17 retire l’ancienne clé locale au démarrage, sans la révoquer chez le 
 
 L’onglet **Recettes** a trois sous-onglets : **Recettes | Courses | Frigo**.
 
-**Recettes** — filtres : Toutes, Plats, Petit-déj, Shakers, Jus, **Recettes de maman**, Mes recettes. Recherche par nom ou ingrédient.
+**Recettes** — filtres : Toutes, Entrées, Plats, Desserts, Petit-déj, Shakers, Jus, **Recettes de maman**, Mes recettes. Recherche par nom ou ingrédient.
 
 - **16 fiches** de prise de masse / batch cooking (quantités pour 1 portion, portions 1 / 3 / 4 / 7, étapes, conservation, ajout au journal). Les macros viennent du repas rapide de même identifiant.
+- **v31 — 25 recettes ajoutées**, chacune avec un repas rapide du même identifiant (macros estimées, kcal = 4 × protéines + 4 × glucides + 9 × lipides), ajout au journal, favoris, recherche et « Ajouter les ingrédients à la liste » :
+  - Entrées (6) : Salade avocat-thon-maïs ; Tartines avocat-œuf-feta ; Salade pâtes-pesto-mozzarella ; Velouté potimarron-crème-croûtons ; Houmous, pain pita et huile d’olive ; Œufs durs mayo et pain complet.
+  - Plats (7) : Risotto poulet-champignons-parmesan ; Wraps bœuf-cheddar-avocat ; Gnocchis crème-poulet-épinards ; Saumon teriyaki riz-brocolis ; Nouilles sautées poulet-cacahuètes ; Boulettes de bœuf, sauce tomate et pâtes ; Poulet basquaise et riz.
+  - Desserts (6) : Mug cake choco-beurre de cacahuète ; Bowl fromage blanc-granola-banane-miel ; Riz au lait crémeux vanille ; Tiramisu express fromage blanc-spéculoos ; Banane poêlée chocolat noir et amandes ; Crème chocolat maison.
+  - Shakers (6) : Shaker choco-banane-beurre de cacahuète (whey) ; Shaker fraise-avoine-fromage blanc ; Café glacé protéiné (whey) ; Shaker mangue-coco-lait entier ; Shaker spéculoos-miel-avoine ; Shaker fruits rouges-amandes-yaourt grec.
+  - Les repas rapides correspondants sont ajoutés une seule fois aux données existantes (`PRESETS_REV` 4).
 - **1 jus de légumes** : recette, ingrédients pour plusieurs préparations, repas rapide et liste de courses. Valeurs nutritionnelles approximatives calculées d’après [Ciqual 2025 (ANSES)](https://ciqual.anses.fr/), recette mixée non filtrée.
 - **17 recettes du carnet manuscrit de la maman de Killian**, filtre **Recettes de maman** :
   - salé : Flan de poisson, Tourte saumon, Potiron au four, Pâté de foie de porc, Quiche sans pâte, Cake franc-comtois (ou jambon), Bœuf bourguignon ;
@@ -203,7 +213,7 @@ coach-killian/
 ├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v30
+├── sw.js                   service worker, cache coach-killian-v31
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels

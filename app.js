@@ -29,11 +29,51 @@ const DEFAULT_PRESETS = [
   { id: 'tortilla-espagnole', e: '🥚', name: 'Tortilla espagnole', kcal: 780, p: 37, g: 86, l: 32, cat: 'plat',
     desc: '3 œufs, 350 g pommes de terre, oignon, 20 g emmental, 1 tranche de pain' },
   { id: 'jus-carotte-betterave', e: '🧃', name: 'Jus carotte, betterave, citron & gingembre', kcal: 103, p: 3.1, g: 16, l: 0.9, cat: 'jus',
-    desc: '150 g carotte, 100 g betterave, 8 g gingembre frais, 2 g curcuma, ½ citron. Macros estimées pour la préparation mixée non filtrée.' }
+    desc: '150 g carotte, 100 g betterave, 8 g gingembre frais, 2 g curcuma, ½ citron. Macros estimées pour la préparation mixée non filtrée.' },
+  { id: 'entree-salade-avocat-thon-mais', e: '🥗', name: 'Salade avocat-thon-maïs', kcal: 370, p: 28, g: 15, l: 22, cat: 'entree' },
+  { id: 'entree-tartines-avocat-oeuf-feta', e: '🥑', name: 'Tartines avocat-œuf-feta', kcal: 509, p: 27, g: 35, l: 29, cat: 'entree' },
+  { id: 'entree-salade-pates-pesto-mozza', e: '🍝', name: 'Salade pâtes-pesto-mozzarella', kcal: 579, p: 23, g: 61, l: 27, cat: 'entree' },
+  { id: 'entree-veloute-potimarron', e: '🥣', name: 'Velouté potimarron-crème-croûtons', kcal: 445, p: 11, g: 53, l: 21, cat: 'entree' },
+  { id: 'entree-houmous-pita', e: '🫓', name: 'Houmous, pain pita et huile d’olive', kcal: 506, p: 13, g: 55, l: 26, cat: 'entree' },
+  { id: 'entree-oeufs-mayo-pain', e: '🥚', name: 'Œufs durs mayo et pain complet', kcal: 481, p: 21, g: 34, l: 29, cat: 'entree' },
+  { id: 'plat-risotto-poulet', e: '🍚', name: 'Risotto poulet-champignons-parmesan', kcal: 740, p: 49, g: 82, l: 24, cat: 'plat' },
+  { id: 'plat-wraps-boeuf', e: '🌯', name: 'Wraps bœuf-cheddar-avocat', kcal: 769, p: 47, g: 62, l: 37, cat: 'plat' },
+  { id: 'plat-gnocchis-poulet', e: '🥔', name: 'Gnocchis crème-poulet-épinards', kcal: 718, p: 48, g: 82, l: 22, cat: 'plat' },
+  { id: 'plat-saumon-teriyaki', e: '🐟', name: 'Saumon teriyaki riz-brocolis', kcal: 760, p: 41, g: 95, l: 24, cat: 'plat' },
+  { id: 'plat-nouilles-poulet', e: '🍜', name: 'Nouilles sautées poulet-cacahuètes', kcal: 771, p: 50, g: 91, l: 23, cat: 'plat' },
+  { id: 'plat-boulettes-boeuf', e: '🍝', name: 'Boulettes de bœuf, sauce tomate et pâtes', kcal: 781, p: 50, g: 98, l: 21, cat: 'plat' },
+  { id: 'plat-poulet-basquaise', e: '🍗', name: 'Poulet basquaise et riz', kcal: 743, p: 48, g: 104, l: 15, cat: 'plat' },
+  { id: 'dessert-mug-cake', e: '🍫', name: 'Mug cake choco-beurre de cacahuète', kcal: 376, p: 15, g: 43, l: 16, cat: 'dessert' },
+  { id: 'dessert-bowl-fb', e: '🍌', name: 'Bowl fromage blanc-granola-banane-miel', kcal: 477, p: 20, g: 70, l: 13, cat: 'dessert' },
+  { id: 'dessert-riz-au-lait', e: '🍚', name: 'Riz au lait crémeux vanille', kcal: 414, p: 12, g: 69, l: 10, cat: 'dessert' },
+  { id: 'dessert-tiramisu', e: '🍰', name: 'Tiramisu express fromage blanc-spéculoos', kcal: 407, p: 19, g: 49, l: 15, cat: 'dessert' },
+  { id: 'dessert-banane-choco', e: '🍌', name: 'Banane poêlée chocolat noir et amandes', kcal: 390, p: 6, g: 42, l: 22, cat: 'dessert' },
+  { id: 'dessert-creme-choco', e: '🍮', name: 'Crème chocolat maison', kcal: 428, p: 11, g: 51, l: 20, cat: 'dessert' },
+  { id: 'shaker-choco-banane-pb', e: '🥤', name: 'Shaker choco-banane-beurre de cacahuète', kcal: 675, p: 42, g: 57, l: 31, cat: 'shaker',
+    desc: 'Avec whey : 30 cl lait entier, 1 banane, 30 g beurre de cacahuète, 10 g cacao, 25 g whey, 20 g flocons d’avoine' },
+  { id: 'shaker-fraise-avoine', e: '🍓', name: 'Shaker fraise-avoine-fromage blanc', kcal: 663, p: 32, g: 73, l: 27, cat: 'shaker',
+    desc: 'Sans whey : 30 cl lait entier, 100 g fraises, 50 g flocons, 150 g fromage blanc, miel, 15 g beurre de cacahuète' },
+  { id: 'shaker-cafe-glace', e: '☕', name: 'Café glacé protéiné', kcal: 657, p: 44, g: 64, l: 25, cat: 'shaker',
+    desc: 'Avec whey : 35 cl lait entier, 30 g whey, 100 g banane, 40 g flocons, 15 g beurre de cacahuète, café' },
+  { id: 'shaker-mangue-coco', e: '🥭', name: 'Shaker mangue-coco-lait entier', kcal: 646, p: 19, g: 75, l: 30, cat: 'shaker',
+    desc: 'Sans whey : 35 cl lait entier, 150 g mangue, 8 cl lait de coco, 40 g flocons, miel' },
+  { id: 'shaker-speculoos', e: '🍪', name: 'Shaker spéculoos-miel-avoine', kcal: 519, p: 23, g: 73, l: 15, cat: 'shaker',
+    desc: 'Sans whey : 25 cl lait, 30 g spéculoos, miel, 40 g flocons, 100 g fromage blanc' },
+  { id: 'shaker-fruits-rouges', e: '🫐', name: 'Shaker fruits rouges-amandes-yaourt grec', kcal: 591, p: 23, g: 55, l: 31, cat: 'shaker',
+    desc: 'Sans whey : 150 g yaourt grec, 100 g fruits rouges, 20 g amandes, 20 cl lait, miel, 30 g flocons' },
 ];
 // repas rapides ajoutés après la v1 : injectés une seule fois dans les données existantes
-const PRESETS_REV = 3;
-const PRESETS_ADDED = { 2: ['wraps-poulet', 'tortilla-espagnole'], 3: ['jus-carotte-betterave'] };
+const PRESETS_REV = 4;
+const PRESETS_ADDED = { 2: ['wraps-poulet', 'tortilla-espagnole'], 3: ['jus-carotte-betterave'], 4: [
+  'entree-salade-avocat-thon-mais', 'entree-tartines-avocat-oeuf-feta', 'entree-salade-pates-pesto-mozza',
+  'entree-veloute-potimarron', 'entree-houmous-pita', 'entree-oeufs-mayo-pain',
+  'plat-risotto-poulet', 'plat-wraps-boeuf', 'plat-gnocchis-poulet', 'plat-saumon-teriyaki',
+  'plat-nouilles-poulet', 'plat-boulettes-boeuf', 'plat-poulet-basquaise',
+  'dessert-mug-cake', 'dessert-bowl-fb', 'dessert-riz-au-lait', 'dessert-tiramisu',
+  'dessert-banane-choco', 'dessert-creme-choco',
+  'shaker-choco-banane-pb', 'shaker-fraise-avoine', 'shaker-cafe-glace', 'shaker-mangue-coco',
+  'shaker-speculoos', 'shaker-fruits-rouges'
+] };
 
 
 // aliments de base, pour 100 g (valeurs moyennes type table CIQUAL)
@@ -211,6 +251,151 @@ const RECIPES = [
       'Ajoute les fruits rouges encore surgelés par-dessus : ils décongèlent pendant la nuit.',
       'Ferme et laisse au frigo toute la nuit (6 h minimum), puis mélange le matin.'],
     keep: '2 jours maximum au frigo, bocal fermé.', oats: true },
+
+  { id: 'entree-salade-avocat-thon-mais', cat: 'entree', time: '10 min', ing: [
+      [1, 'pc', 'Boîte de thon au naturel|Boîtes de thon au naturel', '≈ 90 g égoutté'], [70, 'g', 'Avocat', '≈ ½ avocat'],
+      [80, 'g', 'Maïs', 'en boîte, égoutté'], [10, 'g', 'Huile d’olive', '1 c. à s.'], [40, 'g', 'Salade'],
+      [null, 'au goût', 'Citron, sel, poivre']],
+    steps: ['Égoutte le thon et le maïs.', 'Coupe l’avocat en dés et la salade.', 'Mélange le tout, ajoute l’huile d’olive, le citron, le sel et le poivre.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: 'À manger le jour même. Sans l’avocat déjà coupé, le reste se garde 1 jour au frigo.' },
+  { id: 'entree-tartines-avocat-oeuf-feta', cat: 'entree', time: '15 min', ing: [
+      [80, 'g', 'Pain complet', '2 tranches'], [60, 'g', 'Avocat'], [2, 'pc', 'Œuf|Œufs'], [30, 'g', 'Feta'],
+      [null, 'au goût', 'Sel, poivre, citron']],
+    steps: ['Fais cuire les œufs 9 min dans l’eau bouillante, passe-les sous l’eau froide et écale-les.', 'Toaste le pain complet.', 'Écrase l’avocat avec un peu de citron, sel et poivre, étale sur le pain.', 'Ajoute les œufs en tranches et la feta émiettée.'],
+    note: 'Macros estimées à partir de valeurs moyennes.' },
+  { id: 'entree-salade-pates-pesto-mozza', cat: 'entree', time: '15 min', ing: [
+      [80, 'g', 'Pâtes (crues)'], [20, 'g', 'Pesto'], [60, 'g', 'Mozzarella'], [80, 'g', 'Tomates cerises'], [5, 'g', 'Huile d’olive'],
+      [null, 'au goût', 'Sel, poivre']],
+    steps: ['Cuis les pâtes, égoutte-les et laisse-les tiédir.', 'Coupe la mozzarella et les tomates.', 'Mélange les pâtes, le pesto, la mozzarella, les tomates et l’huile. Sale et poivre.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '2 jours au frigo, dans une boîte fermée.' },
+  { id: 'entree-veloute-potimarron', cat: 'entree', time: '30 min', ing: [
+      [300, 'g', 'Potimarron', 'poids sans pépins'], [40, 'g', 'Crème fraîche'], [40, 'g', 'Oignon|Oignons'],
+      [25, 'g', 'Croûtons'], [5, 'g', 'Huile d’olive'], [40, 'g', 'Pain complet', '1 tranche, pour accompagner'],
+      [null, 'au goût', 'Sel, poivre, muscade']],
+    steps: ['Épluche si besoin, épépine et coupe le potimarron. Émince l’oignon.', 'Fais revenir l’oignon dans l’huile, ajoute le potimarron et de l’eau à hauteur. Laisse cuire 20 min.', 'Mixe avec la crème, sale, poivre, ajoute une pincée de muscade.', 'Sers avec les croûtons et le pain complet.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '3 jours au frigo. Se réchauffe à feu doux.' },
+  { id: 'entree-houmous-pita', cat: 'entree', time: '5 min', ing: [
+      [80, 'g', 'Houmous'], [80, 'g', 'Pain pita', '1 pain'], [10, 'g', 'Huile d’olive'], [60, 'g', 'Tomate|Tomates']],
+    steps: ['Fais tiédir le pain pita.', 'Sers le houmous avec un filet d’huile d’olive, le pain pita et la tomate coupée.'],
+    note: 'Macros estimées à partir de valeurs moyennes.' },
+  { id: 'entree-oeufs-mayo-pain', cat: 'entree', time: '15 min', ing: [
+      [2, 'pc', 'Œuf|Œufs'], [20, 'g', 'Mayonnaise'], [80, 'g', 'Pain complet', '2 tranches'],
+      [null, 'au goût', 'Sel, poivre']],
+    steps: ['Cuis les œufs 9 min dans l’eau bouillante, refroidis-les et écale-les.', 'Coupe-les en deux, ajoute la mayonnaise, le sel et le poivre.', 'Sers avec le pain complet.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: 'Œufs durs : 2 jours au frigo.' },
+
+  { id: 'plat-risotto-poulet', cat: 'plat', time: '35 min', ing: [
+      [100, 'g', 'Riz à risotto (cru)'], [140, 'g', 'Blanc de poulet'], [100, 'g', 'Champignons'],
+      [20, 'g', 'Parmesan'], [40, 'g', 'Oignon|Oignons'], [8, 'g', 'Huile d’olive'], [8, 'g', 'Beurre'],
+      [null, 'au goût', 'Bouillon, sel, poivre']],
+    steps: ['Coupe le poulet en dés et les champignons en lamelles.', 'Fais revenir l’oignon dans l’huile, ajoute le poulet et les champignons, puis le riz. Nacre 1 min.', 'Ajoute le bouillon chaud louche par louche en remuant, environ 18 min, jusqu’à ce que le riz soit tendre.', 'Hors du feu, incorpore le beurre et le parmesan.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '3 jours au frigo. Réchauffe avec un peu d’eau pour détendre le riz.' },
+  { id: 'plat-wraps-boeuf', cat: 'plat', time: '20 min', ing: [
+      [2, 'pc', 'Tortilla|Tortillas', '≈ 120 g'], [140, 'g', 'Steak haché 5 %'], [25, 'g', 'Cheddar'],
+      [50, 'g', 'Avocat'], [30, 'g', 'Salade'], [5, 'g', 'Huile'], [null, 'au goût', 'Sel, poivre']],
+    steps: ['Fais cuire le steak haché dans l’huile, sale et poivre.', 'Réchauffe les tortillas.', 'Garnis de bœuf, cheddar, avocat en lamelles et salade, puis roule.'],
+    note: 'Macros estimées à partir de valeurs moyennes.' },
+  { id: 'plat-gnocchis-poulet', cat: 'plat', time: '25 min', ing: [
+      [250, 'g', 'Gnocchis'], [140, 'g', 'Blanc de poulet'], [30, 'g', 'Crème fraîche'], [80, 'g', 'Épinards'],
+      [10, 'g', 'Parmesan'], [5, 'g', 'Huile'], [null, 'au goût', 'Sel, poivre']],
+    steps: ['Fais dorer le poulet en dés dans l’huile.', 'Cuis les gnocchis selon le paquet, égoutte.', 'Ajoute les épinards et la crème au poulet, laisse fondre 3 min.', 'Mélange avec les gnocchis, ajoute le parmesan, sale et poivre.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '2 jours au frigo.' },
+  { id: 'plat-saumon-teriyaki', cat: 'plat', time: '25 min', ing: [
+      [140, 'g', 'Saumon'], [110, 'g', 'Riz (cru)'], [150, 'g', 'Brocolis'], [20, 'g', 'Sauce teriyaki'], [5, 'g', 'Huile']],
+    steps: ['Cuis le riz.', 'Cuis les brocolis à la vapeur 8 min.', 'Saisis le saumon dans l’huile, ajoute la sauce teriyaki en fin de cuisson.', 'Sers le saumon avec le riz et les brocolis.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '2 jours au frigo.' },
+  { id: 'plat-nouilles-poulet', cat: 'plat', time: '20 min', ing: [
+      [120, 'g', 'Nouilles (crues)'], [120, 'g', 'Blanc de poulet'], [20, 'g', 'Beurre de cacahuète'],
+      [15, 'g', 'Sauce soja'], [8, 'g', 'Huile'], [80, 'g', 'Brocolis'], [null, 'au goût', 'Ail']],
+    steps: ['Cuis les nouilles et les brocolis.', 'Fais sauter le poulet en lamelles dans l’huile avec l’ail.', 'Délaye le beurre de cacahuète avec la sauce soja et un peu d’eau chaude.', 'Mélange nouilles, brocolis, poulet et sauce.'],
+    note: 'Macros estimées à partir de valeurs moyennes. La sauce est au beurre de cacahuète.',
+    keep: '2 jours au frigo.' },
+  { id: 'plat-boulettes-boeuf', cat: 'plat', time: '30 min', ing: [
+      [140, 'g', 'Steak haché 5 %'], [120, 'g', 'Pâtes (crues)'], [150, 'g', 'Sauce tomate'],
+      [40, 'g', 'Oignon|Oignons'], [10, 'g', 'Parmesan'], [8, 'g', 'Huile d’olive'],
+      [null, 'au goût', 'Sel, poivre, herbes']],
+    steps: ['Mélange le steak haché avec un peu d’oignon, sel et poivre, forme des boulettes.', 'Fais-les dorer dans l’huile, ajoute le reste de l’oignon et la sauce tomate, mijote 12 min.', 'Cuis les pâtes, égoutte, sers avec les boulettes et le parmesan.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '3 jours au frigo. La sauce se congèle.' },
+  { id: 'plat-poulet-basquaise', cat: 'plat', time: '40 min', ing: [
+      [160, 'g', 'Blanc de poulet'], [120, 'g', 'Riz (cru)'], [120, 'g', 'Poivrons'], [100, 'g', 'Tomates'],
+      [40, 'g', 'Oignon|Oignons'], [10, 'g', 'Huile d’olive'], [null, 'au goût', 'Ail, piment d’Espelette, sel, poivre']],
+    steps: ['Cuis le riz.', 'Fais dorer le poulet en morceaux dans l’huile, réserve.', 'Fais revenir l’oignon, les poivrons et les tomates 10 min.', 'Remets le poulet, ajoute l’ail et le piment, mijote 15 min. Sers avec le riz.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '3 jours au frigo, se congèle.' },
+
+  { id: 'dessert-mug-cake', cat: 'dessert', time: '5 min', ing: [
+      [30, 'g', 'Farine'], [10, 'g', 'Cacao non sucré'], [20, 'g', 'Beurre de cacahuète'], [40, 'ml', 'Lait'],
+      [15, 'g', 'Sucre'], [1, 'pc', 'Œuf', '≈ 30 g battu, ou ½ œuf']],
+    steps: ['Mélange tous les ingrédients dans un mug.', 'Cuis 1 min 30 à 2 min au micro-ondes, jusqu’à ce que le dessus soit pris.'],
+    note: 'Macros estimées à partir de valeurs moyennes.' },
+  { id: 'dessert-bowl-fb', cat: 'dessert', time: '5 min', ing: [
+      [200, 'g', 'Fromage blanc 3 %'], [40, 'g', 'Granola'], [1, 'pc', 'Banane|Bananes', '≈ 120 g'], [15, 'g', 'Miel']],
+    steps: ['Verse le fromage blanc dans un bol.', 'Ajoute la banane en rondelles, le granola et le miel.'],
+    note: 'Macros estimées à partir de valeurs moyennes.' },
+  { id: 'dessert-riz-au-lait', cat: 'dessert', time: '35 min', ing: [
+      [45, 'g', 'Riz rond (cru)'], [280, 'ml', 'Lait entier'], [20, 'g', 'Sucre'], [null, 'au goût', 'Vanille']],
+    steps: ['Porte le lait à frémissement avec la vanille.', 'Ajoute le riz et cuis 25 à 30 min à feu doux en remuant.', 'Ajoute le sucre en fin de cuisson. Sers tiède ou froid.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '2 jours au frigo.' },
+  { id: 'dessert-tiramisu', cat: 'dessert', time: '10 min + 1 h au frais', ing: [
+      [200, 'g', 'Fromage blanc 3 %'], [40, 'g', 'Spéculoos'], [5, 'g', 'Cacao non sucré'], [10, 'g', 'Sucre'], [30, 'ml', 'Lait']],
+    steps: ['Mélange le fromage blanc et le sucre.', 'Trempe rapidement les spéculoos dans le lait et dispose-les au fond d’un verre.', 'Alterne crème et biscuits, termine par le cacao. Laisse 1 h au frigo.'],
+    note: 'Macros estimées à partir de valeurs moyennes. Version express sans mascarpone ni œuf cru.',
+    keep: '1 jour au frigo.' },
+  { id: 'dessert-banane-choco', cat: 'dessert', time: '10 min', ing: [
+      [1, 'pc', 'Banane|Bananes', '≈ 120 g'], [20, 'g', 'Chocolat noir'], [15, 'g', 'Amandes'], [8, 'g', 'Beurre'], [10, 'g', 'Miel']],
+    steps: ['Fais fondre le beurre dans une poêle, fais dorer la banane coupée en deux dans la longueur, 2 min par face.', 'Ajoute le miel.', 'Parsème de chocolat noir en morceaux et d’amandes concassées.'],
+    note: 'Macros estimées à partir de valeurs moyennes.' },
+  { id: 'dessert-creme-choco', cat: 'dessert', time: '15 min + 1 h au frais', ing: [
+      [250, 'ml', 'Lait entier'], [30, 'g', 'Chocolat noir'], [15, 'g', 'Sucre'], [15, 'g', 'Farine']],
+    steps: ['Délaye la farine et le sucre dans un peu de lait froid.', 'Fais chauffer le reste du lait, ajoute le chocolat et laisse fondre.', 'Verse le mélange farine-sucre, remue jusqu’à épaississement.', 'Verse en ramequin et laisse refroidir au frigo.'],
+    note: 'Macros estimées à partir de valeurs moyennes.',
+    keep: '2 jours au frigo.' },
+
+  { id: 'shaker-choco-banane-pb', cat: 'shaker', time: '3 min', ing: [
+      [30, 'cl', 'Lait entier'], [1, 'pc', 'Banane|Bananes'], [30, 'g', 'Beurre de cacahuète'], [10, 'g', 'Cacao non sucré'],
+      [25, 'g', 'Whey'], [20, 'g', 'Flocons d’avoine']],
+    steps: ['Mets tout dans le mixeur.', 'Mixe 30 secondes.'],
+    note: 'Avec whey. Macros estimées à partir de valeurs moyennes.',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-fraise-avoine', cat: 'shaker', time: '3 min', ing: [
+      [30, 'cl', 'Lait entier'], [100, 'g', 'Fraises'], [50, 'g', 'Flocons d’avoine'], [150, 'g', 'Fromage blanc 3 %'],
+      [20, 'g', 'Miel'], [15, 'g', 'Beurre de cacahuète']],
+    steps: ['Mets tout dans le mixeur.', 'Mixe 30 à 40 secondes, jusqu’à ce que les flocons soient mixés.'],
+    note: 'Sans whey. Macros estimées à partir de valeurs moyennes.',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-cafe-glace', cat: 'shaker', time: '3 min', ing: [
+      [35, 'cl', 'Lait entier'], [30, 'g', 'Whey'], [100, 'g', 'Banane', '≈ 1 petite banane'], [40, 'g', 'Flocons d’avoine'],
+      [15, 'g', 'Beurre de cacahuète'], [null, '1 café', 'Café', 'expresso refroidi, ou 1 c. à c. de café soluble']],
+    steps: ['Prépare le café et laisse-le refroidir.', 'Mixe le lait, la whey, la banane, les flocons, le beurre de cacahuète et le café.', 'Sers bien frais, avec des glaçons si tu veux.'],
+    note: 'Avec whey. Macros estimées à partir de valeurs moyennes.',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-mangue-coco', cat: 'shaker', time: '3 min', ing: [
+      [35, 'cl', 'Lait entier'], [150, 'g', 'Mangue', 'fraîche ou surgelée'], [8, 'cl', 'Lait de coco'],
+      [40, 'g', 'Flocons d’avoine'], [15, 'g', 'Miel']],
+    steps: ['Mets tout dans le mixeur.', 'Mixe 30 secondes.'],
+    note: 'Sans whey. Macros estimées à partir de valeurs moyennes.',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-speculoos', cat: 'shaker', time: '3 min', ing: [
+      [25, 'cl', 'Lait demi-écrémé'], [30, 'g', 'Spéculoos'], [15, 'g', 'Miel'], [40, 'g', 'Flocons d’avoine'], [100, 'g', 'Fromage blanc 3 %']],
+    steps: ['Mets tout dans le mixeur.', 'Mixe 40 secondes, jusqu’à ce que les spéculoos soient mixés.'],
+    note: 'Sans whey. Macros estimées à partir de valeurs moyennes.',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-fruits-rouges', cat: 'shaker', time: '3 min', ing: [
+      [150, 'g', 'Yaourt grec'], [100, 'g', 'Fruits rouges surgelés'], [20, 'g', 'Amandes'], [20, 'cl', 'Lait demi-écrémé'],
+      [15, 'g', 'Miel'], [30, 'g', 'Flocons d’avoine']],
+    steps: ['Mets tout dans le mixeur.', 'Mixe 40 secondes.'],
+    note: 'Sans whey. Macros estimées à partir de valeurs moyennes.',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+
   /* Recettes de maman — carnet manuscrit (signé « À Landerneau le 13.01.25 »),
    * transcrit le 6 décembre 2026. Quantités et cuisson telles quelles.
    * noMacros : pas de valeurs nutritionnelles, pour ne pas fausser le suivi 3150 kcal. */
@@ -342,7 +527,7 @@ const RECIPES = [
       'Finir avec moutarde et crème pour une belle sauce.',
       'PS : carottes et poireaux sont plus longs à cuire, les mettre en début de cuisson.'] }
 ];
-const RECIPE_CATS = { plat: 'Plats', 'petit-dej': 'Petit-déj', shaker: 'Shakers', jus: 'Jus', maman: 'Recettes de maman', mine: 'Mes recettes' };
+const RECIPE_CATS = { entree: 'Entrées', plat: 'Plats', dessert: 'Desserts', 'petit-dej': 'Petit-déj', shaker: 'Shakers', jus: 'Jus', maman: 'Recettes de maman', mine: 'Mes recettes' };
 const MAMAN_PORTIONS = [1, 2, 3, 4];
 const MAMAN_INTRO = 'Carnet de ta maman, transcrit le 6 décembre 2026 (signé « À Landerneau le 13.01.25 »). Quantités et cuisson telles quelles — « non noté » quand le carnet ne le dit pas.';
 const RECIPE_PORTIONS = [1, 3, 4, 7];

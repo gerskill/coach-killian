@@ -848,3 +848,6 @@ body.sess-pad{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 1
   #backupBanner{grid-column:1/-1}
   #view-today>.gauges,#trainHome{align-self:stretch}
 }
+
+#recipeCats{flex-wrap:wrap;row-gap:8px}
+#recipeCats .chip{padding:0 12px;flex:0 0 auto}

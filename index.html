@@ -145,11 +145,13 @@
     <div id="recipesPane">
     <div class="card">
       <h2>Recettes</h2>
-      <p class="hint" id="recipesHint">Tes plats, petits-déj, shakers et jus avec les quantités. Choisis 3, 4 ou 7 portions pour le batch cooking.</p>
+      <p class="hint" id="recipesHint">Tes entrées, plats, desserts, petits-déj, shakers et jus avec les quantités. Choisis 3, 4 ou 7 portions pour le batch cooking.</p>
       <input type="search" id="recipeFilter" aria-label="Chercher une recette" placeholder="Chercher une recette ou un ingrédient…" autocomplete="off">
       <div class="chips" id="recipeCats" style="margin-top:10px">
         <button class="chip active" data-rc="all">Toutes</button>
+        <button class="chip" data-rc="entree">Entrées</button>
         <button class="chip" data-rc="plat">Plats</button>
+        <button class="chip" data-rc="dessert">Desserts</button>
         <button class="chip" data-rc="petit-dej">Petit-déj</button>
         <button class="chip" data-rc="shaker">Shakers</button>
         <button class="chip" data-rc="jus">Jus</button>
@@ -301,7 +303,7 @@
       <label>Niveau<select id="level"><option value="beginner">Débutant · guidé</option><option value="regular">Intermédiaire</option><option value="advanced">Avancé · indicateurs détaillés</option></select></label>
       <div id="moduleChoices"></div>
       <button id="openFreeTraining" class="btn ghost block mt8">Programmes libres et ancien mode A/B</button>
-      <p class="hint" id="appVersion">Coach Killian · v30</p>
+      <p class="hint" id="appVersion">Coach Killian · v31</p>
       <button id="checkRelease" class="btn ghost block mt8">Vérifier les mises à jour</button>
       <p id="releaseStatus" role="status" class="hint"></p>
     </div>
