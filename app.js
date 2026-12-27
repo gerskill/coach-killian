@@ -3446,17 +3446,17 @@ function renderExChart() {
 /* ---------- 🔥 Échauffement guidé (A / B) ---------- */
 const WARMUPS = {
   A: { lift: 'Développé couché haltères', step: 1, gen: [
-    '2 min de cardio léger : corde à sauter, jumping jacks ou rameur',
-    '10 rotations des bras vers l\u2019avant et 10 vers l\u2019arrière',
-    '15 tirages élastique (band pull-apart) ou 10 « Y-T-W » à vide',
-    '10 pompes lentes (sur les genoux si besoin)',
-    '10 squats au poids du corps + 5 fentes par jambe'] },
+    '2 à 3 min de corde à sauter (rythme tranquille, pauses courtes si besoin)',
+    'Mobilité épaules et poignets : 10 rotations de bras avant/arrière + 10 rotations de poignets',
+    '10 « Y-T-W » au poids du corps (ou avec haltères très légers 1–2 kg) pour chauffer les épaules et le haut du dos',
+    '10 pompes lentes au poids du corps + 10 rotations thoraciques',
+    '10 squats au poids du corps + 5 fentes alternées par jambe'] },
   B: { lift: 'Soulevé de terre', step: 2.5, min: 20, gen: [
-    '2 min de cardio léger : corde à sauter, jumping jacks ou rameur',
-    '10 balanciers de jambe avant / arrière + 10 latéraux, par jambe',
-    '10 « chat-vache » + 10 good mornings à vide',
-    '15 ponts fessiers (glute bridges)',
-    '20 à 30 s suspendu à la barre + 5 tractions scapulaires'] }
+    '2 à 3 min de corde à sauter (rythme tranquille, pauses courtes si besoin)',
+    '10 balanciers de jambe avant/arrière + 10 latéraux, par jambe',
+    '10 « chat-vache » + 10 good mornings au poids du corps (ou barre à vide)',
+    '15 ponts fessiers au sol (glute bridges) + 8 pompes lentes (pour chauffer les épaules avant les dips)',
+    '20 à 30 s suspendu à la barre de traction + 5 tractions scapulaires'] }
 };
 function warmupPlan(type, draft = S.draft) {
   const W = WARMUPS[type] || WARMUPS.A, i = WORKOUTS[type].findIndex(e => e.name === W.lift);

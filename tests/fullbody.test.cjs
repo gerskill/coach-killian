@@ -78,7 +78,7 @@ test('durées et pauses pour toutes les combinaisons, y compris le dernier exerc
 test('parcours complet avec chronos automatiques, 15 séries enregistrées, repos le lendemain',()=>{
   const {api,click,input,run,context} = setup();
   click('start');
-  assert.equal(run('S.rest.total'),300);
+  assert.equal(run('S.rest.total'),180);
   const draft=api.data().draft;
   for(const step of draft.steps){
     if(step.kind==='work'){
@@ -151,7 +151,7 @@ test('séance v27 reprise avec 90 secondes de pause dès la prochaine série',()
 test('un seul départ et les mouvements polyarticulaires du jour dans le bon ordre',()=>{
   const {run,api,root,click}=setup();
   assert.equal(root.innerHTML.match(/data-fb="start"/g).length,1);
-  assert.ok(root.innerHTML.indexOf('Marche active')<root.innerHTML.indexOf('Goblet squat'));
+  assert.ok(root.innerHTML.indexOf('Corde à sauter')<root.innerHTML.indexOf('Goblet squat'));
   assert.doesNotMatch(root.innerHTML,/curl|data-fb-field|séance A/i);
   assert.deepEqual(Array.from(api.exercises(),x=>x.name),['Goblet squat','Développé couché haltères','Rowing haltère un bras','Fentes arrière haltères','Développé épaules debout haltères','Tractions pronation']);
   assert.ok(run("window.FullBody.exercises().every(e=>exByName(e.name))"));

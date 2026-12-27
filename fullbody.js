@@ -16,9 +16,9 @@ window.FullBody = (() => {
     'Pousse les hanches en arrière, dos stable. Tire les haltères vers les hanches.', 'Pieds décalés, fléchis les deux jambes sur place puis remonte. Change de côté.',
     'Assis, monte les haltères sans cambrer.', 'Paumes vers toi, tire les coudes vers le bas sans élan. Si besoin, aide-toi des pieds sur un appui fixe et stable.'];
   const prep = [
-    ['Marche active sur place', 'Augmente progressivement le rythme, sans t’essouffler fortement.', 300, 30],
-    ['Mobilité des épaules', 'Cercles de bras puis rapproche doucement les omoplates.', 60, 30],
-    ['Mobilité des hanches', 'Alterne squats sans charge et flexions de hanches lentes.', 60, 30]
+    ['Corde à sauter', '2 à 3 min à rythme tranquille, pauses courtes si besoin.', 180, 30],
+    ['Mobilité des épaules et poignets', '10 rotations de bras avant/arrière + 10 rotations de poignets, puis 10 « Y-T-W » au poids du corps.', 120, 30],
+    ['Poids du corps', '10 squats au poids du corps + 5 fentes alternées par jambe, puis 10 pompes lentes.', 120, 30]
   ];
   const data = () => S.plus.training?.guided || {};
   function store() {

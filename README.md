@@ -4,10 +4,14 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v33** · cache du service worker **`coach-killian-v33`**
+- **Version actuelle :** appli **v34** · cache du service worker **`coach-killian-v34`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v34
+
+- Échauffement adapté au matériel de Killian : corde à sauter et poids du corps, sans rameur ni élastique. Séances A et B, et échauffement de la séance full body guidée.
 
 ## Nouveautés v33
 
@@ -186,6 +190,9 @@ La séance suivante est l’autre lettre que la dernière enregistrée (A puis B
 
 - Bouton **Commencer** : démarre le chrono de séance et préremplit les séries avec la dernière performance.
 - **Échauffement guidé** A ou B : 5 exercices généraux, puis 2 séries d’approche (50 % × 8, puis 75 % × 4) sur le développé couché haltères (A) ou le soulevé de terre (B). Durée estimée de l’échauffement : environ 11 min.
+  - A : corde à sauter 2 à 3 min ; mobilité épaules et poignets ; 10 Y-T-W au poids du corps ou haltères très légers ; 10 pompes lentes + 10 rotations thoraciques ; 10 squats au poids du corps + 5 fentes alternées par jambe.
+  - B : corde à sauter 2 à 3 min ; balanciers de jambe ; chat-vache + good mornings au poids du corps ou barre à vide ; ponts fessiers + 8 pompes lentes ; suspension à la barre de traction + tractions scapulaires.
+  - Séance full body guidée : corde à sauter, mobilité des épaules et poignets, puis squats, fentes et pompes au poids du corps.
 - **Minuteur de repos** après une série validée : 2 min 30 pour les polyarticulaires, 1 min 30 pour l’isolation, 3 min pour le soulevé de terre. Barre persistante, ±15 s, continue si on change d’onglet ou si l’écran se verrouille. Fin : vibration (Android) et bip (Web Audio).
 - Durée estimée de la séance (échauffement + séries + repos) et temps restant.
 - Vue de la semaine (séance faite / prévue / repos) et série de séances consécutives.
@@ -238,7 +245,7 @@ coach-killian/
 ├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v33
+├── sw.js                   service worker, cache coach-killian-v34
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels
