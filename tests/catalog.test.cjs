@@ -44,7 +44,7 @@ test('25 nouvelles recettes, sans doublon, macros cohérentes et ingrédients pr
   const { RECIPES, DEFAULT_PRESETS } = loadCatalog();
   const ids = RECIPES.map(r => r.id);
   assert.equal(ids.length, new Set(ids).size);
-  assert.equal(RECIPES.length, 59);
+  assert.equal(RECIPES.length, 64);
   const names = RECIPES.map(r => (r.name || DEFAULT_PRESETS.find(p => p.id === r.id)?.name || '').toLowerCase());
   assert.equal(names.length, new Set(names).size);
   for (const [cat, list] of Object.entries(ADDED)) {
@@ -99,5 +99,51 @@ test('migration ajoute les nouveaux repas rapides une seule fois', () => {
   assert.equal(ctx.out.perso, true);
   assert.equal(ctx.out.juice, true);
   assert.equal(ctx.out.log, 'old');
-  assert.equal(ctx.out.rev, 4);
+  assert.equal(ctx.out.rev, 5);
+});
+
+test('5 shakers avoine ajoutés, macros cohérentes, anciens shakers recalculés', () => {
+  const { RECIPES, DEFAULT_PRESETS, PRESETS_REV, PRESETS_ADDED } = loadCatalog();
+  assert.equal(PRESETS_REV, 5);
+  const added = ['shaker-avoine-banane-cannelle','shaker-gainer-avoine-choco-noisette','shaker-avoine-pomme-pb','shaker-avoine-vanille-amandes','shaker-avoine-dattes-cacao'];
+  assert.deepEqual(Array.from(PRESETS_ADDED[5]), added);
+  const expected = {
+    'shaker-avoine-banane-cannelle': [697, 30, 97, 21, 70],
+    'shaker-gainer-avoine-choco-noisette': [765, 49, 68, 33, 80],
+    'shaker-avoine-pomme-pb': [700, 34, 78, 28, 60],
+    'shaker-avoine-vanille-amandes': [691, 41, 71, 27, 70],
+    'shaker-avoine-dattes-cacao': [794, 28, 85, 38, 60]
+  };
+  for (const id of added) {
+    const r = RECIPES.find(x => x.id === id);
+    const p = DEFAULT_PRESETS.find(x => x.id === id);
+    assert.ok(r && p, id);
+    assert.equal(r.cat, 'shaker');
+    assert.equal(p.cat, 'shaker');
+    const [kcal, prot, gluc, lip, oats] = expected[id];
+    assert.equal(p.kcal, kcal);
+    assert.equal(p.p, prot);
+    assert.equal(p.g, gluc);
+    assert.equal(p.l, lip);
+    assert.equal(4 * p.p + 4 * p.g + 9 * p.l, p.kcal);
+    const oat = r.ing.find(i => String(i[2]).includes('Flocons'));
+    assert.ok(oat && oat[0] >= 60 && oat[0] <= 80, id + ' flocons');
+    assert.equal(oat[0], oats);
+    assert.ok(r.steps.length >= 2);
+  }
+  const corrected = {
+    shaker: [609, 30, 66, 25],
+    'shaker-choco-banane-pb': [679, 42, 58, 31],
+    'shaker-fraise-avoine': [672, 31, 74, 28],
+    'shaker-cafe-glace': [648, 44, 64, 24],
+    'shaker-mangue-coco': [676, 19, 78, 32],
+    'shaker-speculoos': [524, 22, 73, 16],
+    'shaker-fruits-rouges': [557, 20, 54, 29]
+  };
+  for (const [id, vals] of Object.entries(corrected)) {
+    const p = DEFAULT_PRESETS.find(x => x.id === id);
+    assert.deepEqual([p.kcal, p.p, p.g, p.l], vals, id);
+    assert.equal(4 * p.p + 4 * p.g + 9 * p.l, p.kcal);
+  }
+  assert.equal(RECIPES.filter(r => r.cat === 'shaker').length, 12);
 });

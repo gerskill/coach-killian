@@ -4,10 +4,15 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v31** · cache du service worker **`coach-killian-v31`**
+- **Version actuelle :** appli **v32** · cache du service worker **`coach-killian-v32`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v32
+
+- 5 shakers maison aux flocons d’avoine (60 à 80 g), avec et sans whey. Le filtre Shakers passe à 12 recettes.
+- Macros des 7 shakers déjà présents recalculées ingrédient par ingrédient d’après la table Ciqual 2025 (whey : USDA). Les kcal affichées restent égales à 4 × protéines + 4 × glucides + 9 × lipides. Une valeur déjà modifiée par l’utilisateur n’est pas écrasée.
 
 ## Nouveautés v31
 
@@ -121,6 +126,13 @@ L’onglet **Recettes** a trois sous-onglets : **Recettes | Courses | Frigo**.
   - Desserts (6) : Mug cake choco-beurre de cacahuète ; Bowl fromage blanc-granola-banane-miel ; Riz au lait crémeux vanille ; Tiramisu express fromage blanc-spéculoos ; Banane poêlée chocolat noir et amandes ; Crème chocolat maison.
   - Shakers (6) : Shaker choco-banane-beurre de cacahuète (whey) ; Shaker fraise-avoine-fromage blanc ; Café glacé protéiné (whey) ; Shaker mangue-coco-lait entier ; Shaker spéculoos-miel-avoine ; Shaker fruits rouges-amandes-yaourt grec.
   - Les repas rapides correspondants sont ajoutés une seule fois aux données existantes (`PRESETS_REV` 4).
+- **v32 — 5 shakers aux flocons d’avoine**, chacun avec un repas rapide du même identifiant (`PRESETS_REV` 5) :
+  - Shaker avoine-banane-cannelle (sans whey) : 697 kcal · P 30 · G 97 · L 21.
+  - Shaker gainer avoine-choco-noisette (avec whey) : 765 kcal · P 49 · G 68 · L 33.
+  - Shaker avoine-pomme-beurre de cacahuète (sans whey) : 700 kcal · P 34 · G 78 · L 28.
+  - Shaker avoine-vanille-miel-amandes (avec whey) : 691 kcal · P 41 · G 71 · L 27.
+  - Shaker avoine-dattes-cacao (sans whey) : 794 kcal · P 28 · G 85 · L 38.
+  - Shakers recalculés : Shaker maison 609 kcal (P 30, G 66, L 25) ; choco-banane-beurre de cacahuète 679 (P 42, G 58, L 31) ; fraise-avoine-fromage blanc 672 (P 31, G 74, L 28) ; café glacé protéiné 648 (P 44, G 64, L 24) ; mangue-coco 676 (P 19, G 78, L 32) ; spéculoos-miel-avoine 524 (P 22, G 73, L 16) ; fruits rouges-amandes-yaourt grec 557 (P 20, G 54, L 29).
 - **1 jus de légumes** : recette, ingrédients pour plusieurs préparations, repas rapide et liste de courses. Valeurs nutritionnelles approximatives calculées d’après [Ciqual 2025 (ANSES)](https://ciqual.anses.fr/), recette mixée non filtrée.
 - **17 recettes du carnet manuscrit de la maman de Killian**, filtre **Recettes de maman** :
   - salé : Flan de poisson, Tourte saumon, Potiron au four, Pâté de foie de porc, Quiche sans pâte, Cake franc-comtois (ou jambon), Bœuf bourguignon ;
@@ -213,7 +225,7 @@ coach-killian/
 ├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v31
+├── sw.js                   service worker, cache coach-killian-v32
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels

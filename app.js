@@ -15,7 +15,7 @@ const DEFAULT_PRESETS = [
   { id: 'hachis', e: '🥔', name: 'Hachis parmentier', kcal: 760, p: 40, g: 92, l: 26, cat: 'plat' },
   { id: 'curry-coco', e: '🥥', name: 'Curry poulet patate douce lait de coco', kcal: 790, p: 40, g: 94, l: 28, cat: 'plat' },
   { id: 'poulet-riz-legumes', e: '🍚', name: 'Poulet riz légumes', kcal: 760, p: 43, g: 115, l: 14, cat: 'plat' },
-  { id: 'shaker', e: '🥤', name: 'Shaker maison', kcal: 600, p: 30, g: 64, l: 25, cat: 'shaker',
+  { id: 'shaker', e: '🥤', name: 'Shaker maison', kcal: 609, p: 30, g: 66, l: 25, cat: 'shaker',
     desc: '30 cl lait, 1 banane, 30 g beurre de cacahuète, 150 g fromage blanc, 1 c.s. miel' },
   { id: 'crepes', e: '🥞', name: 'Crêpes protéinées (recette entière)', kcal: 660, p: 40, g: 82, l: 19, cat: 'petit-dej',
     desc: '2 œufs, 200 g fromage blanc, 80 g farine, 150 ml lait, miel. ½ = 8-9 petites crêpes' },
@@ -49,21 +49,31 @@ const DEFAULT_PRESETS = [
   { id: 'dessert-tiramisu', e: '🍰', name: 'Tiramisu express fromage blanc-spéculoos', kcal: 407, p: 19, g: 49, l: 15, cat: 'dessert' },
   { id: 'dessert-banane-choco', e: '🍌', name: 'Banane poêlée chocolat noir et amandes', kcal: 390, p: 6, g: 42, l: 22, cat: 'dessert' },
   { id: 'dessert-creme-choco', e: '🍮', name: 'Crème chocolat maison', kcal: 428, p: 11, g: 51, l: 20, cat: 'dessert' },
-  { id: 'shaker-choco-banane-pb', e: '🥤', name: 'Shaker choco-banane-beurre de cacahuète', kcal: 675, p: 42, g: 57, l: 31, cat: 'shaker',
+  { id: 'shaker-choco-banane-pb', e: '🥤', name: 'Shaker choco-banane-beurre de cacahuète', kcal: 679, p: 42, g: 58, l: 31, cat: 'shaker',
     desc: 'Avec whey : 30 cl lait entier, 1 banane, 30 g beurre de cacahuète, 10 g cacao, 25 g whey, 20 g flocons d’avoine' },
-  { id: 'shaker-fraise-avoine', e: '🍓', name: 'Shaker fraise-avoine-fromage blanc', kcal: 663, p: 32, g: 73, l: 27, cat: 'shaker',
+  { id: 'shaker-fraise-avoine', e: '🍓', name: 'Shaker fraise-avoine-fromage blanc', kcal: 672, p: 31, g: 74, l: 28, cat: 'shaker',
     desc: 'Sans whey : 30 cl lait entier, 100 g fraises, 50 g flocons, 150 g fromage blanc, miel, 15 g beurre de cacahuète' },
-  { id: 'shaker-cafe-glace', e: '☕', name: 'Café glacé protéiné', kcal: 657, p: 44, g: 64, l: 25, cat: 'shaker',
+  { id: 'shaker-cafe-glace', e: '☕', name: 'Café glacé protéiné', kcal: 648, p: 44, g: 64, l: 24, cat: 'shaker',
     desc: 'Avec whey : 35 cl lait entier, 30 g whey, 100 g banane, 40 g flocons, 15 g beurre de cacahuète, café' },
-  { id: 'shaker-mangue-coco', e: '🥭', name: 'Shaker mangue-coco-lait entier', kcal: 646, p: 19, g: 75, l: 30, cat: 'shaker',
+  { id: 'shaker-mangue-coco', e: '🥭', name: 'Shaker mangue-coco-lait entier', kcal: 676, p: 19, g: 78, l: 32, cat: 'shaker',
     desc: 'Sans whey : 35 cl lait entier, 150 g mangue, 8 cl lait de coco, 40 g flocons, miel' },
-  { id: 'shaker-speculoos', e: '🍪', name: 'Shaker spéculoos-miel-avoine', kcal: 519, p: 23, g: 73, l: 15, cat: 'shaker',
+  { id: 'shaker-speculoos', e: '🍪', name: 'Shaker spéculoos-miel-avoine', kcal: 524, p: 22, g: 73, l: 16, cat: 'shaker',
     desc: 'Sans whey : 25 cl lait, 30 g spéculoos, miel, 40 g flocons, 100 g fromage blanc' },
-  { id: 'shaker-fruits-rouges', e: '🫐', name: 'Shaker fruits rouges-amandes-yaourt grec', kcal: 591, p: 23, g: 55, l: 31, cat: 'shaker',
+  { id: 'shaker-fruits-rouges', e: '🫐', name: 'Shaker fruits rouges-amandes-yaourt grec', kcal: 557, p: 20, g: 54, l: 29, cat: 'shaker',
     desc: 'Sans whey : 150 g yaourt grec, 100 g fruits rouges, 20 g amandes, 20 cl lait, miel, 30 g flocons' },
+  { id: 'shaker-avoine-banane-cannelle', e: '🍌', name: 'Shaker avoine-banane-cannelle', kcal: 697, p: 30, g: 97, l: 21, cat: 'shaker',
+    desc: 'Sans whey : 70 g flocons d’avoine, 30 cl lait entier, 1 banane, 150 g fromage blanc 3 %, 15 g miel, cannelle' },
+  { id: 'shaker-gainer-avoine-choco-noisette', e: '🍫', name: 'Shaker gainer avoine-choco-noisette', kcal: 765, p: 49, g: 68, l: 33, cat: 'shaker',
+    desc: 'Avec whey : 80 g flocons d’avoine, 35 cl lait entier, 30 g whey, 20 g noisettes, 10 g cacao' },
+  { id: 'shaker-avoine-pomme-pb', e: '🍎', name: 'Shaker avoine-pomme-beurre de cacahuète', kcal: 700, p: 34, g: 78, l: 28, cat: 'shaker',
+    desc: 'Sans whey : 60 g flocons d’avoine, 30 cl lait demi-écrémé, 1 pomme, 25 g beurre de cacahuète, 150 g fromage blanc 3 %, cannelle' },
+  { id: 'shaker-avoine-vanille-amandes', e: '🥛', name: 'Shaker avoine-vanille-miel-amandes', kcal: 691, p: 41, g: 71, l: 27, cat: 'shaker',
+    desc: 'Avec whey : 70 g flocons d’avoine, 30 cl lait entier, 25 g whey vanille, 20 g amandes, 15 g miel' },
+  { id: 'shaker-avoine-dattes-cacao', e: '🌴', name: 'Shaker avoine-dattes-cacao', kcal: 794, p: 28, g: 85, l: 38, cat: 'shaker',
+    desc: 'Sans whey : 60 g flocons d’avoine, 30 cl lait entier, 40 g dattes, 150 g yaourt grec, 10 g cacao, 15 g beurre de cacahuète' },
 ];
 // repas rapides ajoutés après la v1 : injectés une seule fois dans les données existantes
-const PRESETS_REV = 4;
+const PRESETS_REV = 5;
 const PRESETS_ADDED = { 2: ['wraps-poulet', 'tortilla-espagnole'], 3: ['jus-carotte-betterave'], 4: [
   'entree-salade-avocat-thon-mais', 'entree-tartines-avocat-oeuf-feta', 'entree-salade-pates-pesto-mozza',
   'entree-veloute-potimarron', 'entree-houmous-pita', 'entree-oeufs-mayo-pain',
@@ -73,7 +83,20 @@ const PRESETS_ADDED = { 2: ['wraps-poulet', 'tortilla-espagnole'], 3: ['jus-caro
   'dessert-banane-choco', 'dessert-creme-choco',
   'shaker-choco-banane-pb', 'shaker-fraise-avoine', 'shaker-cafe-glace', 'shaker-mangue-coco',
   'shaker-speculoos', 'shaker-fruits-rouges'
+], 5: [
+  'shaker-avoine-banane-cannelle', 'shaker-gainer-avoine-choco-noisette', 'shaker-avoine-pomme-pb',
+  'shaker-avoine-vanille-amandes', 'shaker-avoine-dattes-cacao'
 ] };
+// macros des shakers recalculées (Ciqual 2025, whey USDA) : mises à jour seulement si l’utilisateur ne les a pas modifiées
+const SHAKER_MACRO_FIX = {
+  shaker: { from: [600, 30, 64, 25], to: [609, 30, 66, 25] },
+  'shaker-choco-banane-pb': { from: [675, 42, 57, 31], to: [679, 42, 58, 31] },
+  'shaker-fraise-avoine': { from: [663, 32, 73, 27], to: [672, 31, 74, 28] },
+  'shaker-cafe-glace': { from: [657, 44, 64, 25], to: [648, 44, 64, 24] },
+  'shaker-mangue-coco': { from: [646, 19, 75, 30], to: [676, 19, 78, 32] },
+  'shaker-speculoos': { from: [519, 23, 73, 15], to: [524, 22, 73, 16] },
+  'shaker-fruits-rouges': { from: [591, 23, 55, 31], to: [557, 20, 54, 29] }
+};
 
 
 // aliments de base, pour 100 g (valeurs moyennes type table CIQUAL)
@@ -207,7 +230,7 @@ const RECIPES = [
       [30, 'cl', 'Lait demi-écrémé'], [1, 'pc', 'Banane|Bananes'], [30, 'g', 'Beurre de cacahuète'], [150, 'g', 'Fromage blanc 3 %'], [1, 'cs', 'Miel']],
     steps: ['Mets tout dans le mixeur.', 'Mixe 30 secondes et bois tout de suite.'],
     keep: 'À boire de préférence tout de suite, ou 24 h maximum au frigo dans une bouteille fermée (secoue avant).',
-    note: 'Si tu prends de la créatine, ajoute tes 3-5 g dans un des shakers de la journée.' },
+    note: 'Si tu prends de la créatine, ajoute tes 3-5 g dans un des shakers de la journée. Macros recalculées ingrédient par ingrédient (Ciqual 2025) : 1 banane ≈ 120 g, 1 c. à s. de miel ≈ 20 g.' },
   { id: 'jus-carotte-betterave', cat: 'jus', time: '5 min', ing: [
       [150, 'g', 'Carottes'], [100, 'g', 'Betterave rouge crue'], [8, 'g', 'Gingembre frais', '8 à 10 g selon le goût ; ou ¼ à ½ c. à c. de gingembre en poudre'],
       [2, 'g', 'Curcuma en poudre', 'environ ½ c. à c.'], [1 / 2, 'pc', 'Citron|Citrons', 'pressé, environ 30 g de jus ; ajuste selon le goût'],
@@ -364,36 +387,68 @@ const RECIPES = [
       [30, 'cl', 'Lait entier'], [1, 'pc', 'Banane|Bananes'], [30, 'g', 'Beurre de cacahuète'], [10, 'g', 'Cacao non sucré'],
       [25, 'g', 'Whey'], [20, 'g', 'Flocons d’avoine']],
     steps: ['Mets tout dans le mixeur.', 'Mixe 30 secondes.'],
-    note: 'Avec whey. Macros estimées à partir de valeurs moyennes.',
+    note: 'Avec whey. Macros recalculées ingrédient par ingrédient (Ciqual 2025, whey USDA).',
     keep: 'À boire tout de suite, ou 24 h au frigo.' },
   { id: 'shaker-fraise-avoine', cat: 'shaker', time: '3 min', ing: [
       [30, 'cl', 'Lait entier'], [100, 'g', 'Fraises'], [50, 'g', 'Flocons d’avoine'], [150, 'g', 'Fromage blanc 3 %'],
       [20, 'g', 'Miel'], [15, 'g', 'Beurre de cacahuète']],
     steps: ['Mets tout dans le mixeur.', 'Mixe 30 à 40 secondes, jusqu’à ce que les flocons soient mixés.'],
-    note: 'Sans whey. Macros estimées à partir de valeurs moyennes.',
+    note: 'Sans whey. Macros recalculées ingrédient par ingrédient (Ciqual 2025).',
     keep: 'À boire tout de suite, ou 24 h au frigo.' },
   { id: 'shaker-cafe-glace', cat: 'shaker', time: '3 min', ing: [
       [35, 'cl', 'Lait entier'], [30, 'g', 'Whey'], [100, 'g', 'Banane', '≈ 1 petite banane'], [40, 'g', 'Flocons d’avoine'],
       [15, 'g', 'Beurre de cacahuète'], [null, '1 café', 'Café', 'expresso refroidi, ou 1 c. à c. de café soluble']],
     steps: ['Prépare le café et laisse-le refroidir.', 'Mixe le lait, la whey, la banane, les flocons, le beurre de cacahuète et le café.', 'Sers bien frais, avec des glaçons si tu veux.'],
-    note: 'Avec whey. Macros estimées à partir de valeurs moyennes.',
+    note: 'Avec whey. Macros recalculées ingrédient par ingrédient (Ciqual 2025, whey USDA).',
     keep: 'À boire tout de suite, ou 24 h au frigo.' },
   { id: 'shaker-mangue-coco', cat: 'shaker', time: '3 min', ing: [
       [35, 'cl', 'Lait entier'], [150, 'g', 'Mangue', 'fraîche ou surgelée'], [8, 'cl', 'Lait de coco'],
       [40, 'g', 'Flocons d’avoine'], [15, 'g', 'Miel']],
     steps: ['Mets tout dans le mixeur.', 'Mixe 30 secondes.'],
-    note: 'Sans whey. Macros estimées à partir de valeurs moyennes.',
+    note: 'Sans whey. Macros recalculées ingrédient par ingrédient (Ciqual 2025).',
     keep: 'À boire tout de suite, ou 24 h au frigo.' },
   { id: 'shaker-speculoos', cat: 'shaker', time: '3 min', ing: [
       [25, 'cl', 'Lait demi-écrémé'], [30, 'g', 'Spéculoos'], [15, 'g', 'Miel'], [40, 'g', 'Flocons d’avoine'], [100, 'g', 'Fromage blanc 3 %']],
     steps: ['Mets tout dans le mixeur.', 'Mixe 40 secondes, jusqu’à ce que les spéculoos soient mixés.'],
-    note: 'Sans whey. Macros estimées à partir de valeurs moyennes.',
+    note: 'Sans whey. Macros recalculées ingrédient par ingrédient (Ciqual 2025).',
     keep: 'À boire tout de suite, ou 24 h au frigo.' },
   { id: 'shaker-fruits-rouges', cat: 'shaker', time: '3 min', ing: [
       [150, 'g', 'Yaourt grec'], [100, 'g', 'Fruits rouges surgelés'], [20, 'g', 'Amandes'], [20, 'cl', 'Lait demi-écrémé'],
       [15, 'g', 'Miel'], [30, 'g', 'Flocons d’avoine']],
     steps: ['Mets tout dans le mixeur.', 'Mixe 40 secondes.'],
-    note: 'Sans whey. Macros estimées à partir de valeurs moyennes.',
+    note: 'Sans whey. Macros recalculées ingrédient par ingrédient (Ciqual 2025).',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+
+
+  { id: 'shaker-avoine-banane-cannelle', cat: 'shaker', time: '3 min', ing: [
+      [70, 'g', 'Flocons d’avoine'], [30, 'cl', 'Lait entier'], [1, 'pc', 'Banane|Bananes', '≈ 120 g'],
+      [150, 'g', 'Fromage blanc 3 %'], [15, 'g', 'Miel'], [null, 'au goût', 'Cannelle']],
+    steps: ['Mets tout dans le mixeur.', 'Mixe 40 secondes, jusqu’à ce que les flocons soient mixés.'],
+    note: 'Sans whey. Macros calculées ingrédient par ingrédient (Ciqual 2025). 1 banane comptée pour 120 g de pulpe.',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-gainer-avoine-choco-noisette', cat: 'shaker', time: '3 min', ing: [
+      [80, 'g', 'Flocons d’avoine'], [35, 'cl', 'Lait entier'], [30, 'g', 'Whey', 'chocolat ou vanille'],
+      [20, 'g', 'Noisette|Noisettes', 'ou 20 g de purée de noisette'], [10, 'g', 'Cacao non sucré']],
+    steps: ['Mets tout dans le mixeur.', 'Mixe 40 à 50 secondes, jusqu’à ce que les flocons et les noisettes soient mixés.'],
+    note: 'Avec whey. Macros calculées ingrédient par ingrédient (Ciqual 2025, whey USDA).',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-avoine-pomme-pb', cat: 'shaker', time: '4 min', ing: [
+      [60, 'g', 'Flocons d’avoine'], [30, 'cl', 'Lait demi-écrémé'], [1, 'pc', 'Pomme|Pommes', '≈ 150 g, ou 100 g de compote'],
+      [25, 'g', 'Beurre de cacahuète'], [150, 'g', 'Fromage blanc 3 %'], [null, 'au goût', 'Cannelle']],
+    steps: ['Coupe la pomme en morceaux, sans le trognon.', 'Mets tout dans le mixeur.', 'Mixe 40 secondes, jusqu’à ce que les flocons et la pomme soient mixés.'],
+    note: 'Sans whey. Macros calculées ingrédient par ingrédient (Ciqual 2025) pour 1 pomme d’environ 150 g.',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-avoine-vanille-amandes', cat: 'shaker', time: '3 min', ing: [
+      [70, 'g', 'Flocons d’avoine'], [30, 'cl', 'Lait entier'], [25, 'g', 'Whey', 'vanille'],
+      [20, 'g', 'Amandes'], [15, 'g', 'Miel']],
+    steps: ['Mets tout dans le mixeur.', 'Mixe 40 secondes, jusqu’à ce que les flocons et les amandes soient mixés.'],
+    note: 'Avec whey. Macros calculées ingrédient par ingrédient (Ciqual 2025, whey USDA).',
+    keep: 'À boire tout de suite, ou 24 h au frigo.' },
+  { id: 'shaker-avoine-dattes-cacao', cat: 'shaker', time: '4 min', ing: [
+      [60, 'g', 'Flocons d’avoine'], [30, 'cl', 'Lait entier'], [40, 'g', 'Dattes', 'dénoyautées'],
+      [150, 'g', 'Yaourt grec'], [10, 'g', 'Cacao non sucré'], [15, 'g', 'Beurre de cacahuète']],
+    steps: ['Dénoyaute les dattes et coupe-les en morceaux.', 'Mets tout dans le mixeur.', 'Mixe 40 à 50 secondes, jusqu’à ce que les dattes et les flocons soient mixés.'],
+    note: 'Sans whey. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
     keep: 'À boire tout de suite, ou 24 h au frigo.' },
 
   /* Recettes de maman — carnet manuscrit (signé « À Landerneau le 13.01.25 »),
@@ -576,6 +631,14 @@ function migrate(d) {
   for (let v = rev + 1; v <= PRESETS_REV; v++) {
     for (const id of PRESETS_ADDED[v] || []) {
       if (!st.presets.some(p => p.id === id)) st.presets.push({ ...DEFAULT_PRESETS.find(p => p.id === id) });
+    }
+  }
+  if (rev < 5) {
+    for (const [id, fix] of Object.entries(SHAKER_MACRO_FIX)) {
+      const p = st.presets.find(x => x.id === id);
+      if (p && p.kcal === fix.from[0] && p.p === fix.from[1] && p.g === fix.from[2] && p.l === fix.from[3]) {
+        [p.kcal, p.p, p.g, p.l] = fix.to;
+      }
     }
   }
   st.presetsRev = PRESETS_REV;
