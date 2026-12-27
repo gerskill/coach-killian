@@ -4,10 +4,15 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v35** · cache du service worker **`coach-killian-v35`**
+- **Version actuelle :** appli **v36** · cache du service worker **`coach-killian-v36`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v36
+
+- Produits pré-remplis avec des prix relevés le 27 décembre 2026 chez Lidl Suisse et Aldi Suisse : ingrédients de base des recettes, plus la tablette de chocolat noir 90 %. Les prix sont indicatifs et modifiables. Les produits déjà ajoutés ou modifiés par l’utilisateur ne sont pas écrasés (`PRODUCTS_REV` 2).
+- Budget des courses : si le même produit existe chez Lidl et Aldi, l’estimation prend le moins cher aux 100 g.
 
 ## Nouveautés v35
 
@@ -254,7 +259,7 @@ coach-killian/
 ├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v35
+├── sw.js                   service worker, cache coach-killian-v36
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels

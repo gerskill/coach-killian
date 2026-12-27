@@ -28,10 +28,38 @@ const sample = `
   const huile = saveProduct({ name: 'Huile d’olive', store: 'Lidl', price: null, packQty: 1000, unit: 'ml', kcal100: 824, p100: 0, g100: 0, l100: 91.6 });
 `;
 
-test('produits : liste vide au départ, aucun prix inventé', () => {
+test('produits : catalogue Lidl/Aldi pré-rempli, dont le chocolat noir 90 %', () => {
   const { run } = setup();
-  assert.equal(run('DEFAULT_PRODUCTS.length'), 0);
-  assert.equal(run('PR.items.length'), 0);
+  const out = run(`({
+    n: DEFAULT_PRODUCTS.length,
+    loaded: PR.items.length,
+    stores: [...new Set(DEFAULT_PRODUCTS.map(p => p.store))],
+    choco: DEFAULT_PRODUCTS.filter(p => p.name === 'Chocolat noir 90 %').map(p => ({ store: p.store, price: p.price, pack: p.packQty })),
+    priced: DEFAULT_PRODUCTS.every(p => p.price > 0),
+    ids: new Set(DEFAULT_PRODUCTS.map(p => p.id)).size,
+    kcalOk: DEFAULT_PRODUCTS.every(p => Math.abs(p.kcal100 - (4 * p.p100 + 4 * p.g100 + 9 * p.l100)) <= 2)
+  })`);
+  assert.ok(out.n >= 30);
+  assert.equal(out.loaded, out.n);
+  assert.deepEqual(Array.from(out.stores).sort(), ['Aldi', 'Lidl']);
+  assert.equal(out.choco.length, 1);
+  assert.equal(out.choco[0].store, 'Lidl');
+  assert.ok(out.choco.every(c => c.price === 2.29 && c.pack === 125));
+  assert.equal(out.priced, true);
+  assert.equal(out.ids, out.n);
+  assert.equal(out.kcalOk, true);
+});
+
+test('produits : la migration ajoute le catalogue sans écraser un produit modifié', () => {
+  const saved = { rev: 1, items: [{ id: 'dp-lidl-riz', name: 'Riz', store: 'Lidl', price: 9.99, packQty: 1000, unit: 'g', kcal100: 1, p100: 1, g100: 1, l100: 1, notes: 'modifié', updatedAt: 1 }, { id: 'mine', name: 'Mon produit', store: 'Coop', price: 1, packQty: 100, unit: 'g', kcal100: 10, p100: 1, g100: 1, l100: 0 }] };
+  const { run } = setup({ 'coachKillian.produits': JSON.stringify(saved) });
+  const out = run(`({ riz: productById('dp-lidl-riz'), mine: !!productById('mine'), n: PR.items.length, rev: PR.rev, choco: PR.items.some(p => p.id === 'dp-lidl-chocolat-90') })`);
+  assert.equal(out.riz.price, 9.99);
+  assert.equal(out.riz.notes, 'modifié');
+  assert.equal(out.mine, true);
+  assert.equal(out.choco, true);
+  assert.equal(out.rev, 2);
+  assert.equal(out.n, saved.items.length + run('DEFAULT_PRODUCTS.length') - 1);
 });
 
 test('produits : ajout, modification, suppression et persistance', () => {
@@ -39,16 +67,17 @@ test('produits : ajout, modification, suppression et persistance', () => {
   const out = run(`
     ${sample}
     const before = PR.items.length;
+    const base = DEFAULT_PRODUCTS.length;
     saveProduct({ name: 'Riz basmati', store: 'Migros', price: '2,80', packQty: 1000, unit: 'g', kcal100: 350, p100: 8, g100: 77, l100: 1 }, riz.id);
     const edited = productById(riz.id);
     deleteProduct(huile.id);
     const saved = JSON.parse(localStorage.getItem('coachKillian.produits'));
-    ({ before, price: edited.price, count: PR.items.length, saved: saved.items.length, stores: PR.items.map(p => p.store) });
+    ({ base, before, price: edited.price, count: PR.items.length, saved: saved.items.length, stores: PR.items.filter(p => !String(p.id).startsWith('dp-')).map(p => p.store) });
   `);
-  assert.equal(out.before, 3);
+  assert.equal(out.before, out.base + 3);
   assert.equal(out.price, 2.8);
-  assert.equal(out.count, 2);
-  assert.equal(out.saved, 2);
+  assert.equal(out.count, out.base + 2);
+  assert.equal(out.saved, out.base + 2);
   assert.deepEqual(Array.from(out.stores), ['Coop', 'Migros']);
   assert.ok(stored.get('coachKillian.produits'));
 });
@@ -136,6 +165,7 @@ test('courses : prix estimé et budget depuis Mes produits', () => {
   const { run } = setup();
   const out = run(`
     ${sample}
+    PR.items = PR.items.filter(p => !String(p.id).startsWith('dp-'));
     C = shopFresh();
     C.items = [
       { id: '1', name: 'Ailes de poulet marinées', cat: 'viande', qty: '250 g', done: false },
@@ -161,8 +191,8 @@ test('synchro et sauvegarde : clé products fusionnée par id', () => {
     ({ coll: SYNC_COLL.products, docs: localDocs().products.length, backup: backupPayload(null).produits.items.length });
   `);
   assert.equal(out.coll, 'id');
-  assert.equal(out.docs, 3);
-  assert.equal(out.backup, 3);
+  assert.equal(out.docs, run('DEFAULT_PRODUCTS.length') + 3);
+  assert.equal(out.backup, run('DEFAULT_PRODUCTS.length') + 3);
   const html = read('index.html');
   assert.match(html, /data-rm="produits"/);
   assert.match(html, /products\.js/);

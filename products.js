@@ -1,16 +1,62 @@
 /* ---------- 🏷️ Produits (magasins suisses) & compositeur de repas ----------
  * Produits saisis par Killian : prix en CHF, taille du paquet, macros pour 100 g / 100 ml.
  * Stockés à part (coachKillian.produits), synchronisés comme une liste (fusion par id + suppressions).
- * Aucun prix n'est inventé : la liste démarre vide. Pour pré-remplir des produits envoyés en photo,
+ * Les produits de base Lidl/Aldi sont pré-remplis avec des prix relevés en ligne. Pour pré-remplir des produits envoyés en photo,
  * ajoute-les à DEFAULT_PRODUCTS puis augmente PRODUCTS_REV (ils sont ajoutés une seule fois). */
 const PRODUCTS_KEY = 'coachKillian.produits';
 const COMPOSE_KEY = 'coachKillian.compositeur';
 const PRODUCT_STORES = ['Coop', 'Migros', 'Lidl', 'Aldi', 'Denner', 'Autre'];
-const PRODUCTS_REV = 1;
+const PRODUCTS_REV = 2;
+// Prix relevés le 27.12.2026 sur les sites Lidl Suisse (sortiment.lidl.ch) et Aldi Suisse (aldi-suisse.ch / aldi-now.ch).
+// Macros pour 100 g / 100 ml : table Ciqual 2025 (chocolat 90 % : valeurs d’étiquette J.D. Gross ; whey : USDA),
+// kcal = 4 × protéines + 4 × glucides + 9 × lipides. Prix indicatifs, modifiables dans la fiche produit.
 const DEFAULT_PRODUCTS = [
-  // { id: 'dp-exemple', name: '…', store: 'Coop', price: null, packQty: null, unit: 'g', kcal100: 0, p100: 0, g100: 0, l100: 0, notes: '' }
+  { id: 'dp-lidl-lait-entier', name: 'Lait entier', store: 'Lidl', price: 1.39, packQty: 1000, unit: 'ml', kcal100: 62, p100: 3.3, g100: 4.8, l100: 3.3, notes: 'Prix indicatif Lidl Suisse (modifiable) · lait entier 3,5 % pasteurisé, 1 l' },
+  { id: 'dp-lidl-lait-demi', name: 'Lait demi-écrémé', store: 'Lidl', price: 1.39, packQty: 1000, unit: 'ml', kcal100: 46, p100: 3.19, g100: 4.9, l100: 1.54, notes: 'Prix indicatif Lidl Suisse (modifiable) · lait drink 2,5 % pasteurisé, 1 l' },
+  { id: 'dp-lidl-avoine', name: 'Flocons d’avoine fins', store: 'Lidl', price: 0.69, packQty: 500, unit: 'g', kcal100: 344, p100: 10.6, g100: 57.7, l100: 7.82, notes: 'Prix indicatif Lidl Suisse (modifiable) · Crownfield, 500 g' },
+  { id: 'dp-lidl-oeufs', name: 'Œufs', store: 'Lidl', price: 3.29, packQty: null, unit: 'g', kcal100: 140, p100: 12.8, g100: 0.06, l100: 9.83, notes: 'Prix indicatif Lidl Suisse (modifiable) · 6 œufs suisses plein air, 3,29 CHF la boîte' },
+  { id: 'dp-lidl-fromage-blanc', name: 'Fromage blanc', store: 'Lidl', price: 1.29, packQty: 500, unit: 'g', kcal100: 74, p100: 7.28, g100: 3.86, l100: 3.23, notes: 'Prix indicatif Lidl Suisse (modifiable) · séré maigre, 500 g' },
+  { id: 'dp-lidl-yaourt-grec', name: 'Yaourt grec', store: 'Lidl', price: 2.19, packQty: 500, unit: 'g', kcal100: 100, p100: 3.02, g100: 3.73, l100: 8.16, notes: 'Prix indicatif Lidl Suisse (modifiable) · yogourt grec nature, 500 g' },
+  { id: 'dp-lidl-cacahuete', name: 'Beurre de cacahuète', store: 'Lidl', price: 2.75, packQty: 350, unit: 'g', kcal100: 621, p100: 22.2, g100: 17.3, l100: 51.4, notes: 'Prix indicatif Lidl Suisse (modifiable) · 350 g' },
+  { id: 'dp-lidl-bananes', name: 'Bananes', store: 'Lidl', price: 1.19, packQty: 1000, unit: 'g', kcal100: 88, p100: 1.06, g100: 19.7, l100: 0.5, notes: 'Prix indicatif Lidl Suisse (modifiable) · 1 kg' },
+  { id: 'dp-lidl-miel', name: 'Miel', store: 'Lidl', price: 3.45, packQty: 500, unit: 'g', kcal100: 331, p100: 0.65, g100: 82.1, l100: 0, notes: 'Prix indicatif Lidl Suisse (modifiable) · miel de fleurs, 500 g' },
+  { id: 'dp-lidl-riz', name: 'Riz', store: 'Lidl', price: 2.99, packQty: 1000, unit: 'g', kcal100: 348, p100: 7.08, g100: 78.4, l100: 0.63, notes: 'Prix indicatif Lidl Suisse (modifiable) · riz basmati fairtrade, 1 kg, cru' },
+  { id: 'dp-lidl-pates', name: 'Pâtes', store: 'Lidl', price: 1.19, packQty: 1000, unit: 'g', kcal100: 353, p100: 12, g100: 72.7, l100: 1.6, notes: 'Prix indicatif Lidl Suisse (modifiable) · spaghetti, 1 kg, crus' },
+  { id: 'dp-lidl-poulet', name: 'Filets de poulet', store: 'Lidl', price: 7.49, packQty: 500, unit: 'g', kcal100: 107, p100: 23.4, g100: 0, l100: 1.5, notes: 'Prix indicatif Lidl Suisse (modifiable) · blanc de poulet, 500 g' },
+  { id: 'dp-lidl-steak', name: 'Steak haché', store: 'Lidl', price: 7.99, packQty: 500, unit: 'g', kcal100: 130, p100: 21.9, g100: 0.3, l100: 4.59, notes: 'Prix indicatif Lidl Suisse (modifiable) · viande hachée de bœuf, 500 g · macros bœuf haché 5 %' },
+  { id: 'dp-lidl-saumon', name: 'Saumon', store: 'Lidl', price: 2.99, packQty: 250, unit: 'g', kcal100: 194, p100: 20.5, g100: 0, l100: 12.4, notes: 'Prix indicatif Lidl Suisse (modifiable) · filet de saumon sauvage, 250 g' },
+  { id: 'dp-lidl-thon', name: 'Thon au naturel', store: 'Lidl', price: 1.29, packQty: 150, unit: 'g', kcal100: 143, p100: 26.8, g100: 0, l100: 3.94, notes: 'Prix indicatif Lidl Suisse (modifiable) · MSC thon au naturel, 150 g égoutté' },
+  { id: 'dp-lidl-pdt', name: 'Pommes de terre', store: 'Lidl', price: 2.45, packQty: 1500, unit: 'g', kcal100: 74, p100: 2.02, g100: 16.2, l100: 0.09, notes: 'Prix indicatif Lidl Suisse (modifiable) · pommes de terre suisses, 1,5 kg' },
+  { id: 'dp-lidl-huile', name: 'Huile d’olive', store: 'Lidl', price: 6.99, packQty: 1000, unit: 'ml', kcal100: 900, p100: 0.25, g100: 0, l100: 99.9, notes: 'Prix indicatif Lidl Suisse (modifiable) · huile d’olive vierge, 1 l' },
+  { id: 'dp-lidl-lentilles', name: 'Lentilles vertes', store: 'Lidl', price: 1.29, packQty: 260, unit: 'g', kcal100: 82, p100: 6.83, g100: 12.3, l100: 0.64, notes: 'Prix indicatif Lidl Suisse (modifiable) · lentilles en boîte, 260 g égoutté (déjà cuites)' },
+  { id: 'dp-lidl-avocat', name: 'Avocat', store: 'Lidl', price: 1.79, packQty: 700, unit: 'g', kcal100: 192, p100: 1.56, g100: 0, l100: 20.6, notes: 'Prix indicatif Lidl Suisse (modifiable) · filet de 700 g' },
+  { id: 'dp-lidl-amandes', name: 'Amandes', store: 'Lidl', price: 1.99, packQty: 200, unit: 'g', kcal100: 575, p100: 18.8, g100: 9.51, l100: 51.3, notes: 'Prix indicatif Lidl Suisse (modifiable) · amandes entières, 200 g' },
+  { id: 'dp-lidl-creme', name: 'Crème fraîche', store: 'Lidl', price: 2.25, packQty: 200, unit: 'g', kcal100: 284, p100: 2.32, g100: 1.38, l100: 29.9, notes: 'Prix indicatif Lidl Suisse (modifiable) · crème fraîche nature, 200 g' },
+  { id: 'dp-lidl-fromage-rape', name: 'Fromage râpé', store: 'Lidl', price: 3.49, packQty: 250, unit: 'g', kcal100: 396, p100: 29.7, g100: 0, l100: 30.8, notes: 'Prix indicatif Lidl Suisse (modifiable) · emmentaler AOP râpé, 250 g' },
+  { id: 'dp-lidl-pain', name: 'Pain complet', store: 'Lidl', price: 1.19, packQty: 500, unit: 'g', kcal100: 215, p100: 8.66, g100: 41.2, l100: 1.7, notes: 'Prix indicatif Lidl Suisse (modifiable) · toast blé complet, 500 g' },
+  { id: 'dp-lidl-beurre', name: 'Beurre', store: 'Lidl', price: 3.95, packQty: 250, unit: 'g', kcal100: 752, p100: 0.64, g100: 0.71, l100: 83, notes: 'Prix indicatif Lidl Suisse (modifiable) · 250 g' },
+  { id: 'dp-lidl-farine', name: 'Farine', store: 'Lidl', price: 0.99, packQty: 1000, unit: 'g', kcal100: 335, p100: 10, g100: 71.5, l100: 1, notes: 'Prix indicatif Lidl Suisse (modifiable) · farine blanche, 1 kg' },
+  { id: 'dp-lidl-sucre', name: 'Sucre', store: 'Lidl', price: 1.49, packQty: 1000, unit: 'g', kcal100: 399, p100: 0, g100: 99.7, l100: 0, notes: 'Prix indicatif Lidl Suisse (modifiable) · sucre cristallisé fin, 1 kg' },
+  { id: 'dp-lidl-coco', name: 'Lait de coco', store: 'Lidl', price: 1.39, packQty: 400, unit: 'ml', kcal100: 198, p100: 1.94, g100: 4.29, l100: 19.2, notes: 'Prix indicatif Lidl Suisse (modifiable) · 400 ml' },
+  { id: 'dp-lidl-sauce-tomate', name: 'Sauce tomate', store: 'Lidl', price: 0.83, packQty: 400, unit: 'ml', kcal100: 34, p100: 2.04, g100: 4.71, l100: 0.75, notes: 'Prix indicatif Lidl Suisse (modifiable) · 400 ml' },
+  { id: 'dp-lidl-oignons', name: 'Oignons', store: 'Lidl', price: 1.69, packQty: 1000, unit: 'g', kcal100: 35, p100: 1.1, g100: 6.25, l100: 0.62, notes: 'Prix indicatif Lidl Suisse (modifiable) · oignons jaunes suisses, 1 kg' },
+  { id: 'dp-lidl-carottes', name: 'Carottes', store: 'Lidl', price: 1.95, packQty: 1000, unit: 'g', kcal100: 28, p100: 0.78, g100: 5.16, l100: 0.5, notes: 'Prix indicatif Lidl Suisse (modifiable) · carottes suisses, 1 kg' },
+  { id: 'dp-lidl-pommes', name: 'Pommes', store: 'Lidl', price: 2.19, packQty: 1000, unit: 'g', kcal100: 50, p100: 0.25, g100: 11.6, l100: 0.25, notes: 'Prix indicatif Lidl Suisse (modifiable) · pommes rouges suisses, 1 kg' },
+  { id: 'dp-lidl-haricots-verts', name: 'Haricots verts', store: 'Lidl', price: 3.85, packQty: 1000, unit: 'g', kcal100: 28, p100: 1.79, g100: 4.76, l100: 0.21, notes: 'Prix indicatif Lidl Suisse (modifiable) · haricots verts suisses, 1 kg' },
+  { id: 'dp-lidl-whey', name: 'Whey', store: 'Lidl', price: 17.99, packQty: 420, unit: 'g', kcal100: 352, p100: 78.13, g100: 6.25, l100: 1.56, notes: 'Prix indicatif Lidl Suisse (modifiable) · whey protein, 420 g' },
+  { id: 'dp-lidl-chocolat-90', name: 'Chocolat noir 90 %', store: 'Lidl', price: 2.29, packQty: 125, unit: 'g', kcal100: 562, p100: 11.5, g100: 16.6, l100: 50, notes: 'Prix indicatif Lidl Suisse (modifiable) · J.D. Gross, tablette 125 g' },
+  { id: 'dp-aldi-lait-entier', name: 'Lait entier', store: 'Aldi', price: 1.39, packQty: 1000, unit: 'ml', kcal100: 62, p100: 3.3, g100: 4.8, l100: 3.3, notes: 'Prix indicatif Aldi Suisse (modifiable) · Milfina lait entier 3,5 % pasteurisé, 1 l' },
+  { id: 'dp-aldi-avoine', name: 'Flocons d’avoine fins', store: 'Aldi', price: 0.69, packQty: 500, unit: 'g', kcal100: 344, p100: 10.6, g100: 57.7, l100: 7.82, notes: 'Prix indicatif Aldi Suisse (modifiable) · Golden Bridge flocons fermes, 500 g' },
+  { id: 'dp-aldi-beurre', name: 'Beurre', store: 'Aldi', price: 3.95, packQty: 250, unit: 'g', kcal100: 752, p100: 0.64, g100: 0.71, l100: 83, notes: 'Prix indicatif Aldi Suisse (modifiable) · 250 g' },
+  { id: 'dp-aldi-riz', name: 'Riz', store: 'Aldi', price: 1.99, packQty: 500, unit: 'g', kcal100: 348, p100: 7.08, g100: 78.4, l100: 0.63, notes: 'Prix indicatif Aldi Suisse (modifiable) · riz basmati bio, 500 g, cru' },
+  { id: 'dp-aldi-huile', name: 'Huile d’olive', store: 'Aldi', price: 5.49, packQty: 500, unit: 'ml', kcal100: 900, p100: 0.25, g100: 0, l100: 99.9, notes: 'Prix indicatif Aldi Suisse (modifiable) · Lyttos huile d’olive vierge extra de Grèce, 500 ml' },
+  { id: 'dp-aldi-yaourt-grec', name: 'Yaourt grec', store: 'Aldi', price: 2.19, packQty: 500, unit: 'g', kcal100: 100, p100: 3.02, g100: 3.73, l100: 8.16, notes: 'Prix indicatif Aldi Suisse (modifiable) · yogourt à la grecque nature, 500 g' },
+  { id: 'dp-aldi-steak', name: 'Steak haché', store: 'Aldi', price: 9.99, packQty: 650, unit: 'g', kcal100: 130, p100: 21.9, g100: 0.3, l100: 4.59, notes: 'Prix indicatif Aldi Suisse (modifiable) · viande hachée de bœuf, 650 g · macros bœuf haché 5 %' },
+  { id: 'dp-aldi-miel', name: 'Miel', store: 'Aldi', price: 2.39, packQty: 500, unit: 'g', kcal100: 331, p100: 0.65, g100: 82.1, l100: 0, notes: 'Prix indicatif Aldi Suisse (modifiable) · miel forêt en flacon doseur, 500 g' },
+  { id: 'dp-aldi-poulet', name: 'Filets de poulet', store: 'Aldi', price: 6.99, packQty: 300, unit: 'g', kcal100: 107, p100: 23.4, g100: 0, l100: 1.5, notes: 'Prix indicatif Aldi Suisse (modifiable) · poitrine de poulet suisse, 300 g' },
+  { id: 'dp-aldi-cacahuete', name: 'Beurre de cacahuète', store: 'Aldi', price: 2.65, packQty: 250, unit: 'g', kcal100: 621, p100: 22.2, g100: 17.3, l100: 51.4, notes: 'Prix indicatif Aldi Suisse (modifiable) · purée de cacahuètes creamy bio, 250 g' }
 ];
-const PRODUCTS_ADDED = { /* 2: ['dp-…'] */ };
+const PRODUCTS_ADDED = { 2: DEFAULT_PRODUCTS.map(p => p.id) };
 
 const pNum = v => { if (v === '' || v == null) return null; const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null; };
 const chf = n => (Math.round((n || 0) * 100) / 100).toFixed(2).replace('.', ',') + ' CHF';
@@ -155,12 +201,21 @@ function composeToShop() {
 }
 
 /* ---------- Courses : prix estimés depuis Mes produits ---------- */
+function cheapestProduct(list) {
+  const priced = list.filter(p => productPer100(p) != null);
+  if (!priced.length) return list[0] || null;
+  return priced.slice().sort((a, b) => productPer100(a) - productPer100(b))[0];
+}
 function productForShopItem(name) {
   const n = shopNorm(name);
-  const exact = PR.items.find(p => shopNorm(p.name) === n);
-  if (exact) return exact;
-  // « Riz » (liste) ↔ « Riz basmati » (produit) : seulement si un seul produit correspond
+  const exact = PR.items.filter(p => shopNorm(p.name) === n);
+  if (exact.length) return cheapestProduct(exact);
+  // « Riz » (liste) ↔ « Riz basmati » (produit) : même début de nom.
+  // Si Lidl et Aldi ont le même produit, on garde le moins cher aux 100 g.
   const loose = PR.items.filter(p => { const pn = shopNorm(p.name); return n.length >= 3 && (pn.startsWith(n + ' ') || n.startsWith(pn + ' ')); });
+  if (!loose.length) return null;
+  const names = new Set(loose.map(p => shopNorm(p.name)));
+  if (names.size === 1) return cheapestProduct(loose);
   return loose.length === 1 ? loose[0] : null;
 }
 function shopItemEstimate(it) {
