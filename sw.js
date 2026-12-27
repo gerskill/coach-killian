@@ -1,5 +1,5 @@
 /* Coach Killian – service worker : app shell en cache, Open Food Facts en réseau */
-const CACHE = 'coach-killian-v32';
+const CACHE = 'coach-killian-v33';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './fullbody.js', './design.js', './manifest.json',
   ...['studio', 'nutrition', 'training', 'progress', 'coach'].flatMap(name => ['./' + name + '.css', './' + name + '.js']),

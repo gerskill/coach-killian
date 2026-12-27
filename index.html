@@ -163,6 +163,7 @@
     </div>
     </div>
     <div id="coursesPane" hidden>
+      <div class="card" id="shopMenus" hidden></div>
       <div class="card">
         <div class="card-head"><h2>Liste de courses</h2><span class="muted shop-sum" id="shopSummary"></span></div>
         <form id="shopAddForm" autocomplete="off">
@@ -178,7 +179,8 @@
           <button class="btn ghost grow small" id="shopUncheck"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg> Décocher tout</button>
           <button class="btn ghost grow small danger-text" id="shopClear"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg> Supprimer les cochés</button>
         </div>
-        <p class="hint" style="margin:0">Touche un article pour le cocher, ✎ pour changer la quantité, le renommer ou le supprimer. Dans une recette, « Ajouter les ingrédients à la liste » ajoute les quantités des portions choisies.</p>
+        <button class="btn ghost block mt8 danger-text" id="shopEmpty">Tout vider</button>
+        <p class="hint" style="margin:8px 0 0">Touche un article pour le cocher, × pour le supprimer, ✎ pour le modifier. Les recettes ajoutées apparaissent dans « Menus sélectionnés » : × retire la recette et ses quantités.</p>
       </div>
       <div id="shopList"></div>
       <button class="btn ghost block" id="shopRestore">Restaurer la liste par défaut</button>
@@ -303,7 +305,7 @@
       <label>Niveau<select id="level"><option value="beginner">Débutant · guidé</option><option value="regular">Intermédiaire</option><option value="advanced">Avancé · indicateurs détaillés</option></select></label>
       <div id="moduleChoices"></div>
       <button id="openFreeTraining" class="btn ghost block mt8">Programmes libres et ancien mode A/B</button>
-      <p class="hint" id="appVersion">Coach Killian · v32</p>
+      <p class="hint" id="appVersion">Coach Killian · v33</p>
       <button id="checkRelease" class="btn ghost block mt8">Vérifier les mises à jour</button>
       <p id="releaseStatus" role="status" class="hint"></p>
     </div>

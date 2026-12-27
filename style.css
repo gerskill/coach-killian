@@ -851,3 +851,8 @@ body.sess-pad{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 1
 
 #recipeCats{flex-wrap:wrap;row-gap:8px}
 #recipeCats .chip{padding:0 12px;flex:0 0 auto}
+
+.shop-del{flex:0 0 40px;width:40px;height:40px;min-width:40px;min-height:40px;border-radius:10px;border:0;background:transparent;color:var(--muted);font-size:1.45rem;line-height:1;cursor:pointer}
+.shop-menus{display:flex;flex-wrap:wrap;gap:8px}
+.shop-menu{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 4px 4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:600}
+.shop-menu-x{flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--text);font-size:1.3rem;cursor:pointer}

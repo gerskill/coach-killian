@@ -71,9 +71,16 @@ const DEFAULT_PRESETS = [
     desc: 'Avec whey : 70 g flocons d’avoine, 30 cl lait entier, 25 g whey vanille, 20 g amandes, 15 g miel' },
   { id: 'shaker-avoine-dattes-cacao', e: '🌴', name: 'Shaker avoine-dattes-cacao', kcal: 794, p: 28, g: 85, l: 38, cat: 'shaker',
     desc: 'Sans whey : 60 g flocons d’avoine, 30 cl lait entier, 40 g dattes, 150 g yaourt grec, 10 g cacao, 15 g beurre de cacahuète' },
+  { id: 'plat-steak-puree', e: '🥩', name: 'Steak haché 5 %, purée maison et haricots verts', kcal: 714, p: 53, g: 85, l: 18, cat: 'plat' },
+  { id: 'plat-boeuf-carottes', e: '🥕', name: 'Bœuf mijoté aux carottes et riz', kcal: 762, p: 50, g: 91, l: 22, cat: 'plat' },
+  { id: 'plat-stroganoff', e: '🍄', name: 'Émincé de bœuf façon Stroganoff et tagliatelles', kcal: 753, p: 55, g: 86, l: 21, cat: 'plat' },
+  { id: 'plat-porc-curry-coco', e: '🍛', name: 'Sauté de porc au curry-coco et riz basmati', kcal: 783, p: 48, g: 96, l: 23, cat: 'plat' },
+  { id: 'plat-cotes-porc', e: '🍖', name: 'Côtes de porc sauce moutarde-crème et pommes de terre rôties', kcal: 770, p: 48, g: 59, l: 38, cat: 'plat' },
+  { id: 'plat-veau-champignons', e: '🍄', name: 'Escalope de veau à la crème-champignons et riz', kcal: 749, p: 49, g: 91, l: 21, cat: 'plat' },
+  { id: 'plat-porc-lentilles', e: '🍲', name: 'Sauté de porc, lentilles et pommes de terre', kcal: 729, p: 54, g: 99, l: 13, cat: 'plat' },
 ];
 // repas rapides ajoutés après la v1 : injectés une seule fois dans les données existantes
-const PRESETS_REV = 5;
+const PRESETS_REV = 6;
 const PRESETS_ADDED = { 2: ['wraps-poulet', 'tortilla-espagnole'], 3: ['jus-carotte-betterave'], 4: [
   'entree-salade-avocat-thon-mais', 'entree-tartines-avocat-oeuf-feta', 'entree-salade-pates-pesto-mozza',
   'entree-veloute-potimarron', 'entree-houmous-pita', 'entree-oeufs-mayo-pain',
@@ -86,6 +93,9 @@ const PRESETS_ADDED = { 2: ['wraps-poulet', 'tortilla-espagnole'], 3: ['jus-caro
 ], 5: [
   'shaker-avoine-banane-cannelle', 'shaker-gainer-avoine-choco-noisette', 'shaker-avoine-pomme-pb',
   'shaker-avoine-vanille-amandes', 'shaker-avoine-dattes-cacao'
+], 6: [
+  'plat-steak-puree', 'plat-boeuf-carottes', 'plat-stroganoff', 'plat-porc-curry-coco',
+  'plat-cotes-porc', 'plat-veau-champignons', 'plat-porc-lentilles'
 ] };
 // macros des shakers recalculées (Ciqual 2025, whey USDA) : mises à jour seulement si l’utilisateur ne les a pas modifiées
 const SHAKER_MACRO_FIX = {
@@ -450,6 +460,50 @@ const RECIPES = [
     steps: ['Dénoyaute les dattes et coupe-les en morceaux.', 'Mets tout dans le mixeur.', 'Mixe 40 à 50 secondes, jusqu’à ce que les dattes et les flocons soient mixés.'],
     note: 'Sans whey. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
     keep: 'À boire tout de suite, ou 24 h au frigo.' },
+
+
+  { id: 'plat-steak-puree', cat: 'plat', time: '35 min', ing: [
+      [170, 'g', 'Steak haché 5 %'], [450, 'g', 'Pommes de terre'], [150, 'g', 'Haricots verts', 'surgelés'],
+      [10, 'cl', 'Lait demi-écrémé'], [10, 'g', 'Beurre'], [null, 'au goût', 'Sel, poivre, muscade']],
+    steps: ['Épluche les pommes de terre, coupe-les et cuis-les 20 min dans l’eau.', 'Cuis les haricots verts 8 min.', 'Écrase les pommes de terre avec le lait chaud et le beurre. Sale, poivre, muscade.', 'Cuis le steak haché 3 à 4 min par face. Sers avec la purée et les haricots.'],
+    note: 'Bœuf. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
+    keep: '3 jours au frigo. La purée se réchauffe avec un peu de lait.' },
+  { id: 'plat-boeuf-carottes', cat: 'plat', time: '1 h 30', ing: [
+      [170, 'g', 'Bœuf à mijoter', 'paleron, macreuse ou gîte'], [200, 'g', 'Carottes'], [50, 'g', 'Oignon|Oignons'],
+      [100, 'g', 'Riz (cru)'], [8, 'g', 'Huile d’olive'], [null, 'au goût', 'Sel, poivre, thym']],
+    steps: ['Coupe le bœuf en morceaux, les carottes en rondelles et émince l’oignon.', 'Fais dorer la viande dans l’huile, ajoute l’oignon et les carottes.', 'Couvre d’eau, sale, poivre, ajoute le thym et mijote 1 h 15 à feu doux.', 'Cuis le riz et sers avec le bœuf aux carottes.'],
+    note: 'Bœuf. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
+    keep: '3 jours au frigo, se congèle.' },
+  { id: 'plat-stroganoff', cat: 'plat', time: '30 min', ing: [
+      [160, 'g', 'Bœuf', 'rumsteck ou steak à émincer'], [110, 'g', 'Tagliatelles (crues)'], [150, 'g', 'Champignons'],
+      [40, 'g', 'Oignon|Oignons'], [30, 'g', 'Crème fraîche'], [5, 'g', 'Huile'], [null, 'au goût', 'Sel, poivre, moutarde']],
+    steps: ['Émince le bœuf, les champignons et l’oignon.', 'Saisis le bœuf dans l’huile, réserve.', 'Fais revenir l’oignon et les champignons, remets le bœuf, ajoute la crème et un peu de moutarde.', 'Cuis les tagliatelles et mélange avec la sauce.'],
+    note: 'Bœuf. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
+    keep: '2 jours au frigo.' },
+  { id: 'plat-porc-curry-coco', cat: 'plat', time: '30 min', ing: [
+      [180, 'g', 'Filet mignon de porc'], [110, 'g', 'Riz basmati (cru)'], [5, 'cl', 'Lait de coco'],
+      [80, 'g', 'Carottes'], [40, 'g', 'Oignon|Oignons'], [5, 'g', 'Huile'], [null, 'au goût', 'Curry, sel, poivre']],
+    steps: ['Cuis le riz basmati.', 'Coupe le porc en morceaux, les carottes en rondelles, émince l’oignon.', 'Fais dorer le porc dans l’huile, ajoute l’oignon, les carottes et le curry.', 'Verse le lait de coco et un peu d’eau, mijote 15 min. Sers avec le riz.'],
+    note: 'Porc. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
+    keep: '3 jours au frigo, se congèle.' },
+  { id: 'plat-cotes-porc', cat: 'plat', time: '40 min', ing: [
+      [200, 'g', 'Côte|Côtes de porc', '1 à 2 côtes'], [350, 'g', 'Pommes de terre'], [15, 'g', 'Moutarde'],
+      [30, 'g', 'Crème fraîche'], [8, 'g', 'Huile d’olive'], [null, 'au goût', 'Sel, poivre']],
+    steps: ['Coupe les pommes de terre, mélange-les avec l’huile, sel et poivre, et enfourne 30 min à 200 °C.', 'Saisis les côtes de porc 4 à 5 min par face.', 'Dans la même poêle, mélange la moutarde, la crème et un peu d’eau. Laisse épaissir 2 min.', 'Sers les côtes nappées de sauce avec les pommes de terre.'],
+    note: 'Porc. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
+    keep: '2 jours au frigo.' },
+  { id: 'plat-veau-champignons', cat: 'plat', time: '30 min', ing: [
+      [180, 'g', 'Escalope de veau'], [110, 'g', 'Riz (cru)'], [150, 'g', 'Champignons'],
+      [30, 'g', 'Crème fraîche'], [30, 'g', 'Oignon|Oignons'], [5, 'g', 'Beurre'], [null, 'au goût', 'Sel, poivre']],
+    steps: ['Cuis le riz.', 'Émince les champignons et l’oignon.', 'Fais dorer l’escalope dans le beurre, réserve.', 'Fais revenir l’oignon et les champignons, ajoute la crème, remets le veau 3 min. Sers avec le riz.'],
+    note: 'Veau. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
+    keep: '2 jours au frigo.' },
+  { id: 'plat-porc-lentilles', cat: 'plat', time: '40 min', ing: [
+      [140, 'g', 'Filet mignon de porc'], [60, 'g', 'Lentilles vertes (crues)'], [400, 'g', 'Pommes de terre'],
+      [80, 'g', 'Carottes'], [40, 'g', 'Oignon|Oignons'], [5, 'g', 'Huile'], [null, 'au goût', 'Sel, poivre, thym']],
+    steps: ['Cuis les lentilles 25 min avec les carottes et l’oignon.', 'Cuis les pommes de terre 20 min.', 'Coupe le porc et fais-le dorer dans l’huile.', 'Mélange le porc avec les lentilles, sers avec les pommes de terre.'],
+    note: 'Porc. Macros calculées ingrédient par ingrédient (Ciqual 2025).',
+    keep: '3 jours au frigo.' },
 
   /* Recettes de maman — carnet manuscrit (signé « À Landerneau le 13.01.25 »),
    * transcrit le 6 décembre 2026. Quantités et cuisson telles quelles.
@@ -848,6 +902,8 @@ function openRecipe(id, mult = 1) {
     ${macros ? `<button class="btn block" id="rAdd">＋ Ajouter ${isToday ? 'à aujourd\u2019hui' : 'au ' + esc(parseKey(curDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))} (1 ${esc(unit === 'portion' || unit === 'bocal' ? unit : 'recette')})</button>
     <button class="btn ghost block mt8" id="rFav">${isFav(m) ? '★ Dans mes favoris' : '☆ Ajouter aux favoris'}</button>` : ''}
     <button class="btn ghost block ${macros ? 'mt8' : ''}" id="rShop">🛒 Ajouter les ingrédients à la liste (${mult} ${esc(unitN(mult))})</button>
+    ${shopMenusForRecipe(r.id).length ? `<p class="hint" id="rShopState">✓ Cette recette est dans ta liste de courses (${shopMenusForRecipe(r.id).length} fois).</p>
+    <button class="btn ghost block mt8 danger-text" id="rShopRemove">× Retirer cette recette de la liste</button>` : ''}
     ${r.mine ? '<button class="btn ghost block mt8 danger-text" id="rDelMine">🗑 Supprimer de mes recettes</button>' : ''}
     <button class="btn ghost block r-close" data-close>Fermer</button>`);
   if (r.mine) $('#rDelMine').onclick = () => {
@@ -859,6 +915,16 @@ function openRecipe(id, mult = 1) {
     const n = addRecipeToShop(r, mult), b = $('#rShop');
     b.textContent = `✓ ${n} ingrédients ajoutés à la liste`; b.disabled = true;
     toast(`🛒 ${n} ingrédients ajoutés à ta liste de courses`);
+    const top = $('.sheet') ? $('.sheet').scrollTop : 0;
+    openRecipe(id, mult);
+    if ($('.sheet')) $('.sheet').scrollTop = top;
+  };
+  if ($('#rShopRemove')) $('#rShopRemove').onclick = () => {
+    const menus = shopMenusForRecipe(r.id);
+    if (!menus.length) return;
+    removeShopMenu(menus[menus.length - 1].id);
+    toast('Recette retirée de la liste de courses');
+    openRecipe(id, mult);
   };
   if (macros) {
     $('#rFav').onclick = () => { toggleFav({ ...m, qty: '1 ' + (unit === 'portion' || unit === 'bocal' ? unit : 'recette') }, m.e); $('#rFav').textContent = isFav(m) ? '★ Dans mes favoris' : '☆ Ajouter aux favoris'; };
@@ -952,7 +1018,7 @@ function shopGuessCat(name) {
 }
 function shopFresh() {
   return { version: 1, cats: SHOP_CATS.map(c => ({ ...c })),
-    items: SHOP_DEFAULTS.map(d => ({ id: 'd-' + d.k, k: d.k, name: d.name, cat: d.cat, qty: '', done: false })) };
+    items: SHOP_DEFAULTS.map(d => ({ id: 'd-' + d.k, k: d.k, name: d.name, cat: d.cat, qty: '', done: false })), menus: [] };
 }
 function shopSanitize(d) {
   if (!d || !Array.isArray(d.items)) return null;
@@ -960,7 +1026,14 @@ function shopSanitize(d) {
   for (const c of SHOP_CATS) if (!cats.some(x => x.id === c.id)) cats.splice(c.id === 'autre' ? cats.length : SHOP_CATS.indexOf(c), 0, { ...c });
   const items = d.items.filter(i => i && i.name).map(i => ({ id: String(i.id || uid()), k: i.k || undefined, name: String(i.name),
     cat: cats.some(c => c.id === i.cat) ? i.cat : 'autre', qty: String(i.qty || ''), done: !!i.done }));
-  return { version: 1, cats, items };
+  const menus = (Array.isArray(d.menus) ? d.menus : []).filter(m => m && m.id && m.recipeId).map(m => ({
+    id: String(m.id), recipeId: String(m.recipeId), name: String(m.name || 'Recette'), mult: +m.mult || 1,
+    parts: (Array.isArray(m.parts) ? m.parts : []).filter(x => x && x.itemId).map(x => ({
+      itemId: String(x.itemId),
+      amount: x.amount && typeof x.amount === 'object' ? { dim: x.amount.dim, v: +x.amount.v || 0, lbl: x.amount.lbl || '' } : null
+    }))
+  }));
+  return { version: 1, cats, items, menus };
 }
 function shopLoad() {
   try { const raw = localStorage.getItem(SHOP_KEY); return (raw && shopSanitize(JSON.parse(raw))) || shopFresh(); }
@@ -1031,6 +1104,7 @@ function shopUpsert(name, catHint, amount) {
 }
 function addRecipeToShop(r, mult) {
   const touched = new Set();
+  const parts = [];
   for (const ing of r.ing) {
     const [q, u, rawName] = ing, base = rawName.split('|')[0];
     if (q == null) {
@@ -1038,14 +1112,77 @@ function addRecipeToShop(r, mult) {
       for (const part of base.split(/,|\+|\bou\b|\bet\b/).map(s => s.trim()).filter(Boolean)) {
         const it = shopUpsert(part, shopDefOf(part) ? null : (SHOP_GUESS.find(([c, re]) => c === 'epicerie' && re.test(shopNorm(part))) ? 'epicerie' : shopGuessCat(part) === 'autre' ? 'epices' : null), null);
         touched.add(it.id);
+        parts.push({ itemId: it.id, amount: null });
       }
       continue;
     }
     const def = shopDefOf(base);
-    touched.add(shopUpsert(base, null, ingAmount(ing, mult, def)).id);
+    const amount = ingAmount(ing, mult, def);
+    const it = shopUpsert(base, null, amount);
+    touched.add(it.id);
+    parts.push({ itemId: it.id, amount: amount ? { dim: amount.dim, v: amount.v, lbl: amount.lbl || '' } : null });
   }
+  C.menus ||= [];
+  const name = recipeMacros(r).name || r.name || 'Recette';
+  C.menus.push({ id: 'm-' + uid(), recipeId: r.id, name, mult, parts });
   shopSave(); renderShop();
   return touched.size;
+}
+function subtractQty(old, amount) {
+  if (!amount || !old || !String(old).trim()) return old || '';
+  const p = parseQtyText(old);
+  if (p && p.dim === amount.dim) {
+    if (p.dim !== 'n') {
+      const v = p.v - amount.v;
+      return v > 0.5 ? qtyText({ dim: p.dim, v }) : '';
+    }
+    const aw = shopNorm(cntLabel(amount.lbl || '', 1));
+    if (p.word === aw || (!p.word && !aw)) {
+      const v = p.v - amount.v;
+      return v > 0.05 ? qtyText({ ...amount, v }) : '';
+    }
+  }
+  const bits = String(old).split(' + ');
+  if (bits.length > 1) {
+    const want = qtyText(amount);
+    const i = bits.findIndex(b => shopNorm(b) === shopNorm(want));
+    if (i >= 0) { bits.splice(i, 1); return bits.join(' + '); }
+    for (let j = 0; j < bits.length; j++) {
+      const next = subtractQty(bits[j], amount);
+      if (next !== bits[j]) { bits[j] = next; return bits.filter(Boolean).join(' + '); }
+    }
+  }
+  return old;
+}
+function shopMenusUsing(itemId, exceptMenu) {
+  return (C.menus || []).some(m => m.id !== exceptMenu && (m.parts || []).some(p => p.itemId === itemId));
+}
+function removeShopMenu(menuId) {
+  C.menus ||= [];
+  const menu = C.menus.find(m => m.id === menuId);
+  if (!menu) return;
+  for (const part of menu.parts || []) {
+    const it = C.items.find(i => i.id === part.itemId);
+    if (!it) continue;
+    if (part.amount) it.qty = subtractQty(it.qty, part.amount);
+    const still = shopMenusUsing(it.id, menuId);
+    if (!still && (!it.qty || !String(it.qty).trim())) C.items = C.items.filter(i => i !== it);
+  }
+  C.menus = C.menus.filter(m => m.id !== menuId);
+  shopSave(); renderShop();
+}
+function removeShopItem(id) {
+  C.items = C.items.filter(i => i.id !== id);
+  C.menus = (C.menus || []).map(m => ({ ...m, parts: (m.parts || []).filter(p => p.itemId !== id) }));
+  shopSave(); renderShop();
+}
+function clearShopAll() {
+  C.items = [];
+  C.menus = [];
+  shopSave(); renderShop();
+}
+function shopMenusForRecipe(recipeId) {
+  return (C.menus || []).filter(m => m.recipeId === recipeId);
 }
 
 let recipeMode = 'recipes';
@@ -1087,6 +1224,15 @@ function renderShop() {
   if (cur === '__new') sel.value = '__new';
   $('#shopAddNewCat').hidden = sel.value !== '__new';
   $('#shopClear').disabled = !done; $('#shopUncheck').disabled = !done;
+  const emptyBtn = $('#shopEmpty'); if (emptyBtn) emptyBtn.disabled = !C.items.length && !(C.menus || []).length;
+  const menusBox = $('#shopMenus');
+  if (menusBox) {
+    const menus = C.menus || [];
+    menusBox.hidden = !menus.length;
+    menusBox.innerHTML = menus.length ? `<div class="card-head"><h2>Menus sélectionnés</h2><span class="muted shop-sum">${menus.length}</span></div>
+      <div class="shop-menus">${menus.map(m => `<span class="shop-menu">${esc(m.name)}${m.mult && m.mult !== 1 ? ' · ' + m.mult + ' portions' : ''}<button type="button" class="shop-menu-x" data-menudel="${esc(m.id)}" aria-label="Retirer ${esc(m.name)}">×</button></span>`).join('')}</div>
+      <p class="hint" style="margin:8px 0 0">Touche × pour retirer une recette et les quantités qu’elle a ajoutées.</p>` : '';
+  }
   const html = C.cats.map(c => {
     const its = C.items.filter(i => i.cat === c.id); if (!its.length) return '';
     const ord = its.filter(i => !i.done).concat(its.filter(i => i.done));
@@ -1096,7 +1242,8 @@ function renderShop() {
       <ul class="shop">${ord.map(i => `<li class="${i.done ? 'done' : ''}" data-item="${esc(i.id)}">
         <button class="shop-check" data-toggle="${esc(i.id)}" role="checkbox" aria-checked="${i.done}" aria-label="${esc(i.name)}"><span class="box">${i.done ? '✓' : ''}</span>
         <span class="shop-txt"><span class="shop-name">${esc(i.name)}</span>${i.qty ? `<span class="shop-qty">${esc(i.qty)}</span>` : ''}</span></button>
-        <button class="shop-edit" data-shopedit="${esc(i.id)}" aria-label="Modifier ${esc(i.name)}">✎</button></li>`).join('')}</ul></div>`;
+        <button class="shop-edit" data-shopedit="${esc(i.id)}" aria-label="Modifier ${esc(i.name)}">✎</button>
+        <button class="shop-del" data-shopdel="${esc(i.id)}" aria-label="Supprimer ${esc(i.name)}">×</button></li>`).join('')}</ul></div>`;
   }).join('');
   $('#shopList').innerHTML = html || '<div class="card"><p class="hint center" style="margin:0">Ta liste est vide. Ajoute un article ou restaure la liste par défaut.</p></div>';
 }
@@ -1122,12 +1269,14 @@ function openShopEditor(id) {
   };
   $('#shDel').onclick = () => {
     if (!confirm(`Supprimer « ${it.name} » de la liste ?`)) return;
-    C.items = C.items.filter(i => i !== it); shopSave(); closeSheet(); renderShop(); toast('Article supprimé');
+    removeShopItem(it.id); closeSheet(); toast('Article supprimé');
   };
 }
 function bindShop() {
   $('#recipeSeg').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { setRecipeMode(b.dataset.rm); window.scrollTo(0, 0); } });
   $('#shopList').addEventListener('click', e => {
+    const del = e.target.closest('[data-shopdel]');
+    if (del) { removeShopItem(del.dataset.shopdel); toast('Article supprimé'); return; }
     const ed = e.target.closest('[data-shopedit]'); if (ed) return openShopEditor(ed.dataset.shopedit);
     const t = e.target.closest('[data-toggle]'); if (!t) return;
     const it = C.items.find(i => i.id === t.dataset.toggle); if (!it) return;
@@ -1167,6 +1316,15 @@ function bindShop() {
     const n = C.items.filter(i => i.done).length; if (!n) return;
     if (!confirm(`Supprimer de la liste les ${n} article${n > 1 ? 's' : ''} coché${n > 1 ? 's' : ''} ?`)) return;
     C.items = C.items.filter(i => !i.done); shopSave(); renderShop(); toast('Articles cochés supprimés');
+  };
+  $('#shopMenus')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-menudel]'); if (!b) return;
+    removeShopMenu(b.dataset.menudel); toast('Recette retirée de la liste');
+  });
+  $('#shopEmpty').onclick = () => {
+    if (!C.items.length && !(C.menus || []).length) return;
+    if (!confirm('Vider toute la liste de courses ? Les menus sélectionnés seront aussi retirés.')) return;
+    clearShopAll(); toast('Liste de courses vidée');
   };
   $('#shopRestore').onclick = () => {
     if (!confirm('Restaurer la liste par défaut ? Tes articles perso, tes catégories et les quantités seront effacés.')) return;

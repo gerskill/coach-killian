@@ -44,7 +44,7 @@ test('25 nouvelles recettes, sans doublon, macros cohérentes et ingrédients pr
   const { RECIPES, DEFAULT_PRESETS } = loadCatalog();
   const ids = RECIPES.map(r => r.id);
   assert.equal(ids.length, new Set(ids).size);
-  assert.equal(RECIPES.length, 64);
+  assert.equal(RECIPES.length, 71);
   const names = RECIPES.map(r => (r.name || DEFAULT_PRESETS.find(p => p.id === r.id)?.name || '').toLowerCase());
   assert.equal(names.length, new Set(names).size);
   for (const [cat, list] of Object.entries(ADDED)) {
@@ -99,12 +99,12 @@ test('migration ajoute les nouveaux repas rapides une seule fois', () => {
   assert.equal(ctx.out.perso, true);
   assert.equal(ctx.out.juice, true);
   assert.equal(ctx.out.log, 'old');
-  assert.equal(ctx.out.rev, 5);
+  assert.equal(ctx.out.rev, 6);
 });
 
 test('5 shakers avoine ajoutés, macros cohérentes, anciens shakers recalculés', () => {
   const { RECIPES, DEFAULT_PRESETS, PRESETS_REV, PRESETS_ADDED } = loadCatalog();
-  assert.equal(PRESETS_REV, 5);
+  assert.equal(PRESETS_REV, 6);
   const added = ['shaker-avoine-banane-cannelle','shaker-gainer-avoine-choco-noisette','shaker-avoine-pomme-pb','shaker-avoine-vanille-amandes','shaker-avoine-dattes-cacao'];
   assert.deepEqual(Array.from(PRESETS_ADDED[5]), added);
   const expected = {
@@ -146,4 +146,23 @@ test('5 shakers avoine ajoutés, macros cohérentes, anciens shakers recalculés
     assert.equal(4 * p.p + 4 * p.g + 9 * p.l, p.kcal);
   }
   assert.equal(RECIPES.filter(r => r.cat === 'shaker').length, 12);
+});
+
+test('7 plats viande hors poulet, macros cohérentes', () => {
+  const { RECIPES, DEFAULT_PRESETS, PRESETS_REV } = loadCatalog();
+  assert.equal(PRESETS_REV, 6);
+  const ids = ['plat-steak-puree','plat-boeuf-carottes','plat-stroganoff','plat-porc-curry-coco','plat-cotes-porc','plat-veau-champignons','plat-porc-lentilles'];
+  for (const id of ids) {
+    const r = RECIPES.find(x => x.id === id);
+    const p = DEFAULT_PRESETS.find(x => x.id === id);
+    assert.ok(r && p, id);
+    assert.equal(r.cat, 'plat');
+    assert.equal(4 * p.p + 4 * p.g + 9 * p.l, p.kcal);
+    assert.ok(p.kcal >= 700 && p.kcal <= 850, id + ' kcal ' + p.kcal);
+    assert.ok(p.p >= 40 && p.p <= 55, id + ' prot ' + p.p);
+    const blob = (p.name + ' ' + r.ing.map(i => i[2]).join(' ')).toLowerCase();
+    assert.ok(!blob.includes('poulet'), id + ' contient du poulet');
+    assert.ok(/bœuf|boeuf|porc|veau|steak/.test(blob), id + ' viande');
+  }
+  assert.equal(RECIPES.filter(r => r.cat === 'plat').length, 24);
 });

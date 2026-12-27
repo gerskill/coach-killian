@@ -4,10 +4,15 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v32** · cache du service worker **`coach-killian-v32`**
+- **Version actuelle :** appli **v33** · cache du service worker **`coach-killian-v33`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v33
+
+- Liste de courses : section **Menus sélectionnés** avec un × par recette, qui retire les quantités ajoutées par cette recette. Chaque article a un × (cible tactile 40 px). Bouton **Tout vider**, avec confirmation. La fiche recette indique si elle est déjà dans la liste et permet de la retirer.
+- 7 plats bœuf, porc ou veau, sans poulet.
 
 ## Nouveautés v32
 
@@ -133,6 +138,14 @@ L’onglet **Recettes** a trois sous-onglets : **Recettes | Courses | Frigo**.
   - Shaker avoine-vanille-miel-amandes (avec whey) : 691 kcal · P 41 · G 71 · L 27.
   - Shaker avoine-dattes-cacao (sans whey) : 794 kcal · P 28 · G 85 · L 38.
   - Shakers recalculés : Shaker maison 609 kcal (P 30, G 66, L 25) ; choco-banane-beurre de cacahuète 679 (P 42, G 58, L 31) ; fraise-avoine-fromage blanc 672 (P 31, G 74, L 28) ; café glacé protéiné 648 (P 44, G 64, L 24) ; mangue-coco 676 (P 19, G 78, L 32) ; spéculoos-miel-avoine 524 (P 22, G 73, L 16) ; fruits rouges-amandes-yaourt grec 557 (P 20, G 54, L 29).
+- **v33 — 7 plats viande hors poulet**, chacun avec un repas rapide du même identifiant (`PRESETS_REV` 6) :
+  - Steak haché 5 %, purée maison et haricots verts : 714 kcal · P 53 · G 85 · L 18.
+  - Bœuf mijoté aux carottes et riz : 762 kcal · P 50 · G 91 · L 22.
+  - Émincé de bœuf façon Stroganoff et tagliatelles : 753 kcal · P 55 · G 86 · L 21.
+  - Sauté de porc au curry-coco et riz basmati : 783 kcal · P 48 · G 96 · L 23.
+  - Côtes de porc sauce moutarde-crème et pommes de terre rôties : 770 kcal · P 48 · G 59 · L 38.
+  - Escalope de veau à la crème-champignons et riz : 749 kcal · P 49 · G 91 · L 21.
+  - Sauté de porc, lentilles et pommes de terre : 729 kcal · P 54 · G 99 · L 13.
 - **1 jus de légumes** : recette, ingrédients pour plusieurs préparations, repas rapide et liste de courses. Valeurs nutritionnelles approximatives calculées d’après [Ciqual 2025 (ANSES)](https://ciqual.anses.fr/), recette mixée non filtrée.
 - **17 recettes du carnet manuscrit de la maman de Killian**, filtre **Recettes de maman** :
   - salé : Flan de poisson, Tourte saumon, Potiron au four, Pâté de foie de porc, Quiche sans pâte, Cake franc-comtois (ou jambon), Bœuf bourguignon ;
@@ -225,7 +238,7 @@ coach-killian/
 ├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v32
+├── sw.js                   service worker, cache coach-killian-v33
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels
