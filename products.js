@@ -69,7 +69,8 @@ function productSanitize(p) {
     store: PRODUCT_STORES.includes(p.store) ? p.store : 'Autre',
     price: pNum(p.price), packQty: pNum(p.packQty) || null, unit: p.unit === 'ml' ? 'ml' : 'g',
     kcal100: pNum(p.kcal100) ?? 0, p100: pNum(p.p100) ?? 0, g100: pNum(p.g100) ?? 0, l100: pNum(p.l100) ?? 0,
-    notes: String(p.notes || '').slice(0, 200), updatedAt: +p.updatedAt || 0
+    notes: String(p.notes || '').slice(0, 200), updatedAt: +p.updatedAt || 0,
+    userEdited: !!p.userEdited
   };
 }
 function productsFresh() { return { rev: PRODUCTS_REV, items: DEFAULT_PRODUCTS.map(p => productSanitize(p)).filter(Boolean) }; }
@@ -78,7 +79,10 @@ function productsMigrate(d) {
   for (let v = st.rev + 1; v <= PRODUCTS_REV; v++) {
     for (const id of PRODUCTS_ADDED[v] || []) {
       const def = DEFAULT_PRODUCTS.find(p => p.id === id);
-      if (def && !st.items.some(x => x.id === id)) st.items.push(productSanitize(def));
+      const existing = st.items.find(x => x.id === id);
+      // Un prix (ou une fiche) modifié par Killian n'est jamais réécrit par le catalogue.
+      if (existing && existing.userEdited) continue;
+      if (!existing) st.items.push(productSanitize(def));
     }
   }
   st.rev = PRODUCTS_REV;
@@ -100,13 +104,26 @@ function productPer100(p) { return p && p.price != null && p.packQty > 0 ? p.pri
 function productCost(p, qty) { const per = productPer100(p); return per == null ? null : per * (qty || 0) / 100; }
 
 function saveProduct(data, id) {
-  const clean = productSanitize({ ...data, id: id || 'p-' + uid(), updatedAt: Date.now() });
+  const prev = id ? productById(id) : null;
+  const clean = productSanitize({ ...data, id: id || 'p-' + uid(), updatedAt: Date.now(), userEdited: true });
   if (!clean) return null;
+  if (prev && !prev.userEdited && prev.price === clean.price && prev.name === clean.name) clean.userEdited = true;
   const i = PR.items.findIndex(p => p.id === clean.id);
   if (i >= 0) PR.items[i] = clean; else PR.items.push(clean);
   productsSave();
   return clean;
 }
+function updateProductPrice(id, raw) {
+  const p = productById(id);
+  const price = pNum(raw);
+  if (!p || price == null) return null;
+  p.price = Math.round(price * 100) / 100;
+  p.updatedAt = Date.now();
+  p.userEdited = true;
+  productsSave();
+  return p;
+}
+
 function deleteProduct(id) {
   PR.items = PR.items.filter(p => p.id !== id);
   COMP.lines = COMP.lines.filter(l => l.productId !== id);
@@ -237,7 +254,7 @@ function shopBudget() {
 }
 
 /* ---------- Rendu ---------- */
-let productStore = 'all', productQuery = '';
+let productStore = 'all', productQuery = '', priceEditId = null;
 function renderProducts() {
   const pane = $('#produitsPane'); if (!pane) return;
   const q = shopNorm(productQuery);
@@ -252,13 +269,22 @@ function renderProducts() {
 }
 function productCard(p) {
   const u = p.unit, per = productPer100(p);
-  const price = p.price != null ? `<b>${chf(p.price)}</b>${p.packQty ? ` · ${qtyLabel(p.packQty, u)}` : ''}` : '<span class="muted">prix non noté</span>';
+  const priceLabel = p.price != null ? chf(p.price) : 'Prix';
+  const pack = p.packQty ? ` · ${qtyLabel(p.packQty, u)}` : '';
   const perTxt = per == null ? '' : `<span class="pr-per">≈ ${chfShort(per)} / 100 ${u} · ${chfShort(per * 10)} / ${u === 'ml' ? 'L' : 'kg'}</span>`;
   const inComp = COMP.lines.some(l => l.productId === p.id);
+  const editing = priceEditId === p.id;
+  const priceBlock = editing
+    ? `<div class="pr-price-edit">
+        <input class="pr-price-input" data-pprice-input="${esc(p.id)}" inputmode="decimal" enterkeyhint="done" value="${p.price != null ? chfShort(p.price) : ''}" aria-label="Nouveau prix en CHF">
+        <button type="button" class="btn small" data-pok="${esc(p.id)}">OK</button>
+        <button type="button" class="btn small ghost" data-pcancel="${esc(p.id)}">Annuler</button>
+      </div>`
+    : `<div class="pr-price"><button type="button" class="pr-price-btn" data-pprice="${esc(p.id)}" aria-label="Modifier le prix de ${esc(p.name)}">${priceLabel} ✎</button>${pack} ${perTxt}</div>`;
   return `<li class="pr-card" data-product="${esc(p.id)}">
     <div class="pr-top"><span class="pr-name">${esc(p.name)}</span><span class="pr-store pr-${p.store.toLowerCase()}">${esc(p.store)}</span></div>
     <div class="pr-macros"><span><b>${fmt(p.kcal100)}</b> kcal</span><span>P ${nb(r1(p.p100))}</span><span>G ${nb(r1(p.g100))}</span><span>L ${nb(r1(p.l100))}</span><small>/ 100 ${u}</small></div>
-    <div class="pr-price">${price} ${perTxt}</div>
+    ${priceBlock}
     ${p.notes ? `<div class="pr-notes">${esc(p.notes)}</div>` : ''}
     <div class="pr-actions">
       <button class="btn small" data-padd="${esc(p.id)}">${inComp ? '✓ Dans le repas' : '＋ Composer'}</button>
@@ -331,7 +357,10 @@ function openProductForm(id) {
     <button class="btn ghost block mt8" data-close>Annuler</button>`);
   $('#pfUnit').onchange = () => { $('#pfUnitLbl').textContent = $('#pfUnit').value; };
   $('#pfScan').onclick = () => {
-    if (!claudeKey()) { $('#pfScanMsg').textContent = 'Le scan d’étiquette par IA n’est pas disponible : aucune clé Claude n’est enregistrée. Saisis les valeurs à la main, ou envoie la photo du produit à Coach.'; return; }
+    if (!openaiKey()) {
+      $('#pfScanMsg').textContent = 'Ajoute ta clé API OpenAI dans Réglages → Clé API OpenAI pour scanner l’étiquette. Tu peux aussi saisir les valeurs à la main.';
+      return;
+    }
     $('#pfScanFile').click();
   };
   $('#pfScanFile').onchange = async e => {
@@ -356,7 +385,6 @@ function openProductForm(id) {
     closeSheet(); renderProducts(); toast(p ? 'Produit modifié' : `✓ ${saved.name} ajouté`);
   };
 }
-function claudeKey() { try { return localStorage.getItem(AI_KEY_STORE) || ''; } catch { return ''; } }
 function fillProductForm(d) {
   const set = (sel, val) => { if (val != null && val !== '' && $(sel)) $(sel).value = typeof val === 'number' ? nb(val) : String(val); };
   set('#pfName', d.name); if (PRODUCT_STORES.includes(d.store)) $('#pfStore').value = d.store;
@@ -365,28 +393,49 @@ function fillProductForm(d) {
   set('#pfKcal', pNum(d.kcal100)); set('#pfP', pNum(d.p100)); set('#pfG', pNum(d.g100)); set('#pfL', pNum(d.l100));
 }
 async function scanLabel(dataUrl) {
-  const key = claudeKey(); if (!key) throw new Error('pas de clé Claude');
-  const [meta, b64] = dataUrl.split(',');
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: 'claude-sonnet-4-5', max_tokens: 500, messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: /png/.test(meta) ? 'image/png' : 'image/jpeg', data: b64 } },
-      { type: 'text', text: 'Lis cette photo d’étiquette de produit (tableau nutritionnel et/ou prix, magasin suisse). Réponds uniquement en JSON : {"name":"","store":"Coop|Migros|Lidl|Aldi|Denner|Autre","price":null,"packQty":null,"unit":"g|ml","kcal100":null,"p100":null,"g100":null,"l100":null}. Valeurs nutritionnelles pour 100 g ou 100 ml. price en CHF. Mets null si une valeur n’est pas lisible, n’invente rien.' }
-    ] }] })
+  const text = await callOpenAI({
+    prompt: 'Lis cette photo d’étiquette de produit (tableau nutritionnel et/ou prix, magasin suisse). Réponds uniquement en JSON : {"name":"","store":"Coop|Migros|Lidl|Aldi|Denner|Autre","price":null,"packQty":null,"unit":"g|ml","kcal100":null,"p100":null,"g100":null,"l100":null}. Valeurs nutritionnelles pour 100 g ou 100 ml. price en CHF. packQty = poids ou volume du paquet. Mets null si une valeur n’est pas lisible, n’invente rien.',
+    images: [dataUrl],
+    maxTokens: 500
   });
-  if (!res.ok) throw new Error('erreur ' + res.status);
-  const j = await res.json();
-  return extractJSON((j.content || []).map(c => c.text || '').join(''));
+  return extractJSON(text);
 }
 
 /* ---------- Liaisons ---------- */
+function commitInlinePrice(id) {
+  const inp = document.querySelector(`[data-pprice-input="${CSS.escape(id)}"]`);
+  const saved = updateProductPrice(id, inp ? inp.value : '');
+  if (!saved) { toast('Indique un prix en CHF'); inp?.focus(); return; }
+  priceEditId = null;
+  renderProducts();
+  renderShop();
+  toast(`Prix enregistré : ${chf(saved.price)}`);
+}
+
 function bindProducts() {
   if (!$('#produitsPane')) return;
   $('#productNew').onclick = () => openProductForm();
   $('#productSearch').addEventListener('input', e => { productQuery = e.target.value; renderProducts(); });
+  $('#productList').addEventListener('keydown', e => {
+    const inp = e.target.closest('[data-pprice-input]');
+    if (!inp) return;
+    if (e.key === 'Enter') { e.preventDefault(); commitInlinePrice(inp.dataset.ppriceInput); }
+    if (e.key === 'Escape') { e.preventDefault(); priceEditId = null; renderProducts(); }
+  });
   $('#productStores').addEventListener('click', e => { const b = e.target.closest('[data-ps]'); if (b) { productStore = b.dataset.ps; renderProducts(); } });
   $('#productList').addEventListener('click', e => {
+    const priceBtn = e.target.closest('[data-pprice]');
+    if (priceBtn) {
+      priceEditId = priceBtn.dataset.pprice;
+      renderProducts();
+      const inp = document.querySelector(`[data-pprice-input="${CSS.escape(priceEditId)}"]`);
+      if (inp) { inp.focus(); inp.select(); }
+      return;
+    }
+    const ok = e.target.closest('[data-pok]');
+    if (ok) { commitInlinePrice(ok.dataset.pok); return; }
+    const cancel = e.target.closest('[data-pcancel]');
+    if (cancel) { priceEditId = null; renderProducts(); return; }
     const add = e.target.closest('[data-padd]');
     if (add) { composeAdd(add.dataset.padd); renderProducts(); $('#composer').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast('Ajouté au compositeur'); return; }
     const ed = e.target.closest('[data-pedit]'); if (ed) return openProductForm(ed.dataset.pedit);

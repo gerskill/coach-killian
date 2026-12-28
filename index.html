@@ -317,7 +317,7 @@
       <label>Niveau<select id="level"><option value="beginner">Débutant · guidé</option><option value="regular">Intermédiaire</option><option value="advanced">Avancé · indicateurs détaillés</option></select></label>
       <div id="moduleChoices"></div>
       <button id="openFreeTraining" class="btn ghost block mt8">Programmes libres et ancien mode A/B</button>
-      <p class="hint" id="appVersion">Coach Killian · v36</p>
+      <p class="hint" id="appVersion">Coach Killian · v37</p>
       <button id="checkRelease" class="btn ghost block mt8">Vérifier les mises à jour</button>
       <p id="releaseStatus" role="status" class="hint"></p>
     </div>
@@ -368,10 +368,29 @@
       <p class="hint" id="shakerInfo" style="margin:8px 0"></p>
       <button class="btn ghost block" id="shakerEdit"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg> Modifier la recette et les macros</button>
     </div>
+    <div class="card" id="openaiCard">
+      <h2>Clé API OpenAI (ChatGPT)</h2>
+      <p class="hint">Avec cette clé, l’appli peut lire tes photos toute seule : frigo, repas, étiquette produit et physique.</p>
+      <label>Clé API
+        <input type="password" id="openaiKey" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sk-...">
+      </label>
+      <label class="mt8">Modèle
+        <select id="openaiModel">
+          <option value="gpt-4o-mini">gpt-4o-mini (rapide)</option>
+          <option value="gpt-4o">gpt-4o</option>
+        </select>
+      </label>
+      <div class="row mt8">
+        <button type="button" class="btn grow" id="openaiSave">Enregistrer</button>
+        <button type="button" class="btn ghost grow" id="openaiClear">Supprimer</button>
+      </div>
+      <p class="hint" id="openaiStatus" role="status"></p>
+      <p class="hint">Stockée uniquement sur cet appareil (jamais synchronisée sur Supabase ni incluse dans les sauvegardes exportées).</p>
+    </div>
     <div class="card" id="aiCard">
       <h2>Mon assistant</h2>
       <label>Assistant préféré<select id="aiModel"><option value="chatgpt">ChatGPT</option><option value="grok">Grok</option></select></label>
-      <p class="hint">Aucune clé API. Copie la demande, ouvre ton assistant et joins les photos de ton choix. Colle ensuite sa réponse dans Coach Killian. Vérifie les informations personnelles avant de les partager.</p>
+      <p class="hint">Sans clé OpenAI, copie la demande, ouvre ton assistant et joins les photos de ton choix. Colle ensuite sa réponse dans Coach Killian. Vérifie les informations personnelles avant de les partager.</p>
     </div>
     <div class="card">
       <h2><svg class="i" aria-hidden="true"><use href="#i-save"/></svg> Sauvegarde</h2>

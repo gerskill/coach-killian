@@ -872,10 +872,15 @@ body.sess-pad{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 1
 .pr-autre{background:#f0f0f0;color:#444}
 .pr-macros{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:.86rem}
 .pr-macros small{color:var(--muted)}
-.pr-price{margin-top:6px;font-size:.9rem}
+.pr-price{margin-top:6px;font-size:.9rem;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.pr-price-btn{min-height:40px;border:1px solid var(--line, #c9d7cc);background:var(--chip, transparent);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
+.pr-price-edit{display:flex;align-items:center;gap:6px;margin-top:8px}
+.pr-price-input{flex:1;min-width:0;min-height:40px;font-size:1rem}
+.pr-price-edit .btn{min-height:40px}
 .pr-per{color:var(--muted);font-size:.8rem;margin-left:4px}
 .pr-notes{margin-top:4px;font-size:.82rem;color:var(--muted)}
-.pr-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pr-actions{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;margin-top:10px}
+.pr-actions .btn{min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap;font-size:.82rem}
 .pr-empty{text-align:left;line-height:1.4}
 .cp-lines{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
 .cp-lines li{display:flex;align-items:center;gap:6px}

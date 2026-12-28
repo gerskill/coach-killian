@@ -1660,9 +1660,55 @@ const assistant = () => assistants.find(item => item.id === S.ai?.model) || assi
 const AI_KEY_STORE = 'coachKillian.anthropicKey';
 try { localStorage.removeItem(AI_KEY_STORE); } catch {}
 
-function askAssistant(prompt, photos, field, accept, manual) {
+
+const OPENAI_KEY_STORE = 'coachKillian.openaiKey';
+const OPENAI_MODEL_STORE = 'coachKillian.openaiModel';
+const OPENAI_MODELS = ['gpt-4o-mini', 'gpt-4o'];
+function openaiKey() { try { return String(localStorage.getItem(OPENAI_KEY_STORE) || '').trim(); } catch { return ''; } }
+function openaiModel() {
+  try { const m = localStorage.getItem(OPENAI_MODEL_STORE); return OPENAI_MODELS.includes(m) ? m : 'gpt-4o-mini'; }
+  catch { return 'gpt-4o-mini'; }
+}
+function saveOpenaiKey(value) {
+  const key = String(value || '').trim();
+  if (!key) return false;
+  localStorage.setItem(OPENAI_KEY_STORE, key);
+  return true;
+}
+function clearOpenaiKey() { try { localStorage.removeItem(OPENAI_KEY_STORE); } catch {} }
+async function callOpenAI({ prompt, images = [], maxTokens = 1200 } = {}) {
+  const key = openaiKey();
+  if (!key) throw new Error('Ajoute ta clé API OpenAI dans Réglages → Clé API OpenAI.');
+  const content = [{ type: 'text', text: String(prompt || '') }];
+  for (const url of images || []) if (url) content.push({ type: 'image_url', image_url: { url, detail: 'auto' } });
+  let res;
+  try {
+    res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model: openaiModel(), max_tokens: maxTokens, messages: [{ role: 'user', content }] })
+    });
+  } catch {
+    throw new Error('Connexion impossible. Vérifie le réseau et réessaie.');
+  }
+  if (res.status === 401 || res.status === 403) throw new Error('Clé API OpenAI refusée. Vérifie la clé dans Réglages.');
+  if (res.status === 429) throw new Error('Quota ou facturation OpenAI atteint. Vérifie ton compte OpenAI.');
+  if (!res.ok) throw new Error('OpenAI a répondu une erreur (' + res.status + '). Réessaie.');
+  const j = await res.json();
+  const msg = j?.choices?.[0]?.message?.content;
+  if (typeof msg === 'string' && msg.trim()) return msg;
+  if (Array.isArray(msg)) {
+    const text = msg.map(part => part?.text || '').join('');
+    if (text.trim()) return text;
+  }
+  throw new Error('Réponse OpenAI vide. Réessaie.');
+}
+
+function askAssistant(prompt, photos, field, accept, manual, images) {
+  if (openaiKey()) { runOpenAIAssistant(prompt, images || [], field, accept, manual); return; }
   const provider = assistant();
   openSheet(`<h3>Avec ${provider.label}</h3>
+    <p class="hint">Pour que l’appli analyse la photo toute seule, ajoute ta clé dans <button type="button" class="linkish" id="aiNeedKey">Réglages → Clé API OpenAI</button>.</p>
     <p class="hint">Vérifie le texte avant de le copier. Rien ne part automatiquement.</p>
     <textarea id="requestText" aria-label="Demande à copier" rows="4"></textarea>
     <div class="row mt8"><button class="btn grow" id="copyRequest">Copier</button>
@@ -1673,6 +1719,8 @@ function askAssistant(prompt, photos, field, accept, manual) {
     <button class="btn block" id="readReply">Vérifier la réponse</button>
     ${manual ? '<button class="btn ghost block mt8" id="withoutAI">Saisir sans IA</button>' : ''}
     <button class="btn ghost block mt8" data-close>Annuler</button>`);
+  const need = $('#aiNeedKey');
+  if (need) need.onclick = () => { closeSheet(); goAISettings(); };
   const request = $('#requestText');
   request.value = prompt;
   $('#copyRequest').onclick = async () => {
@@ -1690,6 +1738,26 @@ function askAssistant(prompt, photos, field, accept, manual) {
     }
   };
 }
+
+async function runOpenAIAssistant(prompt, images, field, accept, manual) {
+  openSheet(`<h3>Analyse avec ChatGPT</h3><p class="hint" id="aiRunStatus">Analyse en cours…</p><button class="btn ghost block mt8" data-close>Annuler</button>`);
+  try {
+    const text = await callOpenAI({ prompt, images, maxTokens: 1600 });
+    const result = extractJSON(text);
+    if (!Array.isArray(result[field])) throw new Error('Réponse incompatible. Réessaie.');
+    accept(result, 'openai');
+  } catch (err) {
+    const box = $('#aiRunStatus');
+    if (box) box.textContent = err?.message || 'Analyse impossible.';
+    if (manual && !$('#withoutAI')) {
+      const b = document.createElement('button');
+      b.className = 'btn ghost block mt8'; b.id = 'withoutAI'; b.textContent = 'Saisir sans IA';
+      b.onclick = manual;
+      box?.parentElement?.appendChild(b);
+    }
+  }
+}
+
 class AIError extends Error {
   constructor(kind, msg, retry) { super(msg); this.kind = kind; this.retry = !!retry; }
 }
@@ -1761,9 +1829,9 @@ function runAnalysis(ctx) {
   askAssistant(aiPrompt(ctx.precision), 1, 'aliments', (response, model) => {
     ctx.model = model;
     openAIResult(ctx, normalizeAI(response));
-  }, () => openPhotoJournal(ctx.thumb));
+  }, () => openPhotoJournal(ctx.thumb), [ctx.thumb]);
 }
-function goAISettings() { show('settings'); setTimeout(() => $('#aiCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }
+function goAISettings() { show('settings'); setTimeout(() => ($('#openaiCard') || $('#aiCard'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }
 
 /* Écran de résultat : liste modifiable */
 function openAIResult(ctx, res) {
@@ -1877,6 +1945,36 @@ function openEntryPhoto(en) {
     ${en.items?.length ? `<ul class="ing">${en.items.map(i => `<li><span class="q">${r0(i.grammes)} g</span><span class="n">${esc(i.nom)}<small>${fmt(i.kcal)} kcal · P ${r0(i.p)} · G ${r0(i.g)} · L ${r0(i.l)}</small></span></li>`).join('')}</ul>` : ''}
     <div class="macro-line"><span class="pill"><b>${fmt(en.kcal)}</b> kcal</span><span class="pill">P ${r0(en.p)} g</span><span class="pill">G ${r0(en.g)} g</span><span class="pill">L ${r0(en.l)} g</span></div>
     <button class="btn ghost block" data-close>Fermer</button>`);
+}
+
+
+function renderOpenaiSettings() {
+  const status = $('#openaiStatus');
+  if (status) status.textContent = openaiKey() ? 'Clé enregistrée sur cet appareil.' : 'Aucune clé enregistrée.';
+  const model = $('#openaiModel');
+  if (model) model.value = openaiModel();
+}
+function bindOpenaiSettings() {
+  const saveBtn = $('#openaiSave');
+  if (!saveBtn) return;
+  saveBtn.onclick = () => {
+    const input = $('#openaiKey');
+    if (!saveOpenaiKey(input.value)) { toast('Colle ta clé API OpenAI'); return; }
+    input.value = '';
+    renderOpenaiSettings();
+    toast('Clé OpenAI enregistrée sur cet appareil');
+  };
+  $('#openaiClear').onclick = () => {
+    clearOpenaiKey();
+    const input = $('#openaiKey'); if (input) input.value = '';
+    renderOpenaiSettings();
+    toast('Clé OpenAI supprimée');
+  };
+  $('#openaiModel').onchange = e => {
+    const m = OPENAI_MODELS.includes(e.target.value) ? e.target.value : 'gpt-4o-mini';
+    localStorage.setItem(OPENAI_MODEL_STORE, m);
+  };
+  renderOpenaiSettings();
 }
 
 function renderAISettings() {
@@ -2073,7 +2171,7 @@ function frigoDetect() {
     frigoSave();
     renderFrigo();
     $('#frIngCard').scrollIntoView({ block: 'start' });
-  });
+  }, null, frPhotos.map(p => p.thumb));
 }
 function frigoRecipes() {
   frigoReadIngs();
@@ -3719,7 +3817,7 @@ async function analyzePhysique() {
       ${R.msg ? `<p class="r-note">✨ ${esc(R.msg)}</p>` : ''}
       <p class="phy-disc">⚠️ Estimation visuelle par IA, pas une mesure : la lumière, la pose et l\u2019heure changent beaucoup le rendu. Volontairement, aucun pourcentage de masse grasse n\u2019est donné. Tes photos ne sont pas gardées par l\u2019appli ailleurs que sur ton téléphone.</p>
       <button class="btn ghost block" data-close>Fermer</button>`);
-  });
+  }, null, [pa.img, pb.img]);
 }
 
 /* ---------- 💾 Sauvegarde automatique ----------
@@ -4395,7 +4493,7 @@ function bind() {
   $('#manualBtn').onclick = openManual;
   $('#photoInput').onchange = e => { onPhoto(e.target.files[0]); e.target.value = ''; };
   $('#photoGoAI').onclick = e => { e.preventDefault(); goAISettings(); };
-  bindAISettings();
+  bindAISettings(); bindOpenaiSettings();
   bindShop();
   bindFrigo();
   bindSync();
@@ -4515,7 +4613,7 @@ function bind() {
       await clearPrivateStorage();
       clearTimeout(snapTimer); clearTimeout(syncDebounce); clearInterval(syncTimer);
       if (sbClient) { try { await sbClient.auth.signOut({ scope: 'local' }); } catch (e) { console.warn('déconnexion', e); } }
-      for (const key of [STORE_KEY, SHOP_KEY, FRIGO_KEY, AI_KEY_STORE, SYNC_KEY, AUTH_KEY, 'coachKillian.cardOvr', 'coachKillian.personal.v1']) localStorage.removeItem(key);
+      for (const key of [STORE_KEY, SHOP_KEY, FRIGO_KEY, AI_KEY_STORE, OPENAI_KEY_STORE, OPENAI_MODEL_STORE, SYNC_KEY, AUTH_KEY, 'coachKillian.cardOvr', 'coachKillian.personal.v1']) localStorage.removeItem(key);
       location.reload();
     } catch (e) {
       console.warn('effacement', e); toast('Effacement impossible : réessaie.'); btn.disabled = false;

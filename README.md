@@ -4,10 +4,16 @@ Application web progressive (PWA) de suivi **nutrition** et **musculation**, en 
 
 - **En ligne :** https://gerskill.github.io/coach-killian/
 - **Dépôt :** https://github.com/gerskill/coach-killian (public, GitHub Pages depuis `main`)
-- **Version actuelle :** appli **v36** · cache du service worker **`coach-killian-v36`**
+- **Version actuelle :** appli **v37** · cache du service worker **`coach-killian-v37`**
 - **Stack :** HTML, CSS et JavaScript vanilla, sans framework ni étape de build
 
 Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (humain ou assistant) puisse comprendre l’application sans tout relire.
+
+## Nouveautés v37
+
+- Prix en 1 tap dans **Produits** : le prix CHF de chaque carte est un bouton (`2,29 CHF ✎`). Un petit éditeur s’ouvre sur la carte (OK, Annuler, Entrée, Échap). Le prix modifié est marqué comme modifié par l’utilisateur et n’est pas écrasé par une future mise à jour du catalogue.
+- **Clé API OpenAI (ChatGPT)** dans Réglages : stockée uniquement sur l’appareil (`coachKillian.openaiKey`, modèle `coachKillian.openaiModel`, défaut `gpt-4o-mini`). Jamais synchronisée ni exportée.
+- Frigo IA, photo de repas, scan d’étiquette produit et analyse photo de physique utilisent cette clé quand elle est enregistrée. Sans clé, l’appli indique Réglages → Clé API OpenAI et garde le copier-coller vers l’assistant.
 
 ## Nouveautés v36
 
@@ -20,7 +26,7 @@ Ce README décrit ce qui est réellement dans le code, pour qu’un lecteur (hum
 - Mes produits : produits des magasins suisses (Coop, Migros, Lidl, Aldi, Denner, Autre) avec prix en CHF, taille du paquet, macros pour 100 g ou 100 ml, note. Filtre par magasin et recherche. La liste démarre vide : aucun prix n’est inventé. Pour pré-remplir des produits envoyés en photo, les ajouter à `DEFAULT_PRODUCTS` dans `products.js` puis augmenter `PRODUCTS_REV`.
 - **Composer un repas / une recette** : produits + quantités, calcul en direct des kcal, protéines, glucides, lipides et du coût en CHF, avec le détail par portion. Actions : ajouter au journal, enregistrer dans Mes recettes, ajouter à la liste de courses (suivi dans « Menus sélectionnés »).
 - Courses : prix estimé en CHF sur les articles qui correspondent à un produit enregistré, et ligne **Budget estimé**.
-- Bouton « Scanner l’étiquette (IA) » : pré-remplit la fiche seulement si une clé Claude est présente ; sinon la saisie manuelle reste possible.
+- Bouton « Scanner l’étiquette (IA) » : pré-remplit la fiche si une clé API OpenAI est enregistrée dans Réglages ; sinon la saisie manuelle reste possible.
 - Stockage `coachKillian.produits`, synchro Supabase clé `products` (fusion par id).
 
 ## Nouveautés v34
@@ -259,7 +265,7 @@ coach-killian/
 ├── fullbody.js             cycle guidé, calendrier, minuteurs et bilan à six semaines
 ├── design.js               couche visuelle 2026 (anneaux, date d’en-tête, courbes lisses, squelette, vibration) ; ne contient pas de logique métier
 ├── style.css               thème sombre par défaut, variante claire (prefers-color-scheme)
-├── sw.js                   service worker, cache coach-killian-v36
+├── sw.js                   service worker, cache coach-killian-v37
 ├── studio.js, nutrition.js, training.js, progress.js, coach.js et leurs styles CSS
 ├── manifest.json           PWA standalone, portrait
 ├── .nojekyll               GitHub Pages sert les fichiers tels quels
